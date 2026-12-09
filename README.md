@@ -3,7 +3,9 @@
 Clon del clásico juego de mesa para el navegador, con temática **TAK TAK**.
 Sin dependencias, sin instalación y sin conexión: abre `clasico.html` y juega.
 
-La portada (`index.html`) es la vista de colección y duelo de cartas NFT de Monopolygon.
+La portada (`index.html`) es el Hub del Multiverso de Monopolygon; `duelos.html` es la
+vista de duelo de cartas NFT, `historia.html` el modo historia y `clasico.html` el juego
+de mesa.
 
 ![estado](https://img.shields.io/badge/estado-jugable-35d07f)
 

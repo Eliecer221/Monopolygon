@@ -1,0 +1,418 @@
+<!DOCTYPE html><html lang="es"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Duelo Crossover 3v3 — Apuesta de Cartas NFT — Escritorio | Monopolygon</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'gold': '#F59E0B',
+        'on-gold': '#231914',
+        'emerald': '#15803D',
+        'on-emerald': '#FFFFFF',
+        'crimson': '#C81E32',
+        'on-crimson': '#FFFFFF',
+        'board-center': '#EAF5EE',
+        'on-board-center': '#163022',
+        'light-primary': '#903F00',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#B45309',
+        'light-on-primary-container': '#FFF1EB',
+        'light-secondary': '#006A61',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#86F2E4',
+        'light-on-secondary-container': '#003732',
+        'light-tertiary': '#005998',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#0072C0',
+        'light-on-tertiary-container': '#EEF3FF',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FFF8F6',
+        'light-on-background': '#231914',
+        'light-surface': '#FFF8F6',
+        'light-surface-dim': '#EAD6CD',
+        'light-surface-bright': '#FFF8F6',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#FFF1EB',
+        'light-surface-container': '#FEEAE1',
+        'light-surface-container-high': '#F8E4DB',
+        'light-surface-container-highest': '#F2DFD6',
+        'light-on-surface': '#231914',
+        'light-surface-variant': '#FADDCE',
+        'light-on-surface-variant': '#564338',
+        'light-outline': '#897267',
+        'light-outline-variant': '#DDC1B3',
+        'light-inverse-surface': '#3A2E28',
+        'light-inverse-on-surface': '#FFEDE5',
+        'light-inverse-primary': '#FFB68E',
+        'dark-primary': '#FFB68E',
+        'dark-on-primary': '#532200',
+        'dark-primary-container': '#B45309',
+        'dark-on-primary-container': '#FFF1EB',
+        'dark-secondary': '#6BD8CB',
+        'dark-on-secondary': '#003732',
+        'dark-secondary-container': '#29A195',
+        'dark-on-secondary-container': '#001D1A',
+        'dark-tertiary': '#9FCAFF',
+        'dark-on-tertiary': '#003259',
+        'dark-tertiary-container': '#0072C0',
+        'dark-on-tertiary-container': '#EEF3FF',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#1B110C',
+        'dark-on-background': '#F2DFD6',
+        'dark-surface': '#1B110C',
+        'dark-surface-dim': '#1B110C',
+        'dark-surface-bright': '#433731',
+        'dark-surface-container-lowest': '#150C08',
+        'dark-surface-container-low': '#231914',
+        'dark-surface-container': '#281D18',
+        'dark-surface-container-high': '#332822',
+        'dark-surface-container-highest': '#3E322C',
+        'dark-on-surface': '#F2DFD6',
+        'dark-surface-variant': '#564338',
+        'dark-on-surface-variant': '#DDC1B3',
+        'dark-outline': '#A48C7F',
+        'dark-outline-variant': '#564338',
+        'dark-inverse-surface': '#F2DFD6',
+        'dark-inverse-on-surface': '#3A2E28',
+        'dark-inverse-primary': '#9B4500',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '12px',
+        'md': '14px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '20px',
+        'page-margin': '12px',
+      },
+      fontFamily: {
+        'display': ['"Rubik"', 'sans-serif'],
+        'headline': ['"Rubik"', 'sans-serif'],
+        'title': ['"Rubik"', 'sans-serif'],
+        'body': ['"Outfit"', 'sans-serif'],
+        'label': ['"Outfit"', 'sans-serif'],
+        'mono': ['"IBM Plex Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.25px', fontWeight: '700' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-lg': ['18px', { lineHeight: '22px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'token-hop': '140ms',
+        'surface-enter': '220ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'token-hop': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'token-hop': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@600;700&amp;family=Outfit:wght@400;500;600;700&amp;family=Rubik:wght@500;600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+
+  <div class="min-h-[1024px] w-full max-w-7xl mx-auto flex flex-col justify-between bg-light-surface px-gutter-xl py-gutter-lg gap-gutter-lg" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Desktop Top HUD -->
+    <header class="flex items-center justify-between gap-gutter-lg">
+      <div class="flex items-center gap-gutter-md">
+        <!-- COMPONENT: button-icon -->
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Volver a duelos" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant shadow-sm hover:bg-light-surface-container-low active:scale-95 transition-transform duration-state-change">
+          <span class="material-symbols-outlined text-headline-md">arrow_back</span>
+        </button>
+        <div>
+          <h1 class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg">Duelo Crossover 3v3 — Apuesta de Cartas NFT</h1>
+          <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Coloca 3 cartas para entrar al duelo · El ganador se lleva las 3 cartas del perdedor en Polygon Mainnet (137)</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-gutter-sm">
+        <a href="clasico.html" class="inline-flex items-center px-gutter-md py-gutter-xs rounded-full border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-sm shadow-sm hover:bg-light-surface-container-low active:scale-95 transition-transform duration-state-change shrink-0">Jugar clásico</a>
+        <span class="px-gutter-md py-gutter-xs rounded-full bg-crimson text-on-crimson font-mono text-mono-sm tabular-nums shrink-0" data-design-text-token="mono-sm">Escrow 3 vs 3</span>
+        <span id="antedt-status" class="px-gutter-md py-gutter-xs rounded-full bg-light-secondary-container text-light-on-secondary-container font-mono text-mono-sm tabular-nums shrink-0" data-design-text-token="mono-sm">Botín: 3 NFTs</span>
+        <button id="antedt-wallet-btn" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-primary text-light-on-primary shadow-sm hover:bg-light-primary-container active:scale-95 transition-transform duration-state-change shrink-0">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">account_balance_wallet</span>
+          <span id="antedt-wallet-lbl" class="font-label text-label-sm" data-design-text-token="label-sm">Conectar Billetera</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main 12-Col Split: 8 Cols 3v3 Arena & Ante Stakes + 4 Cols Deck Picker & Escrow Claim -->
+    <main class="flex-1 grid grid-cols-12 gap-gutter-lg items-start">
+
+      <!-- Left 8 Cols: Opponent Staked 3 + VS + Your Staked 3 -->
+      <section class="col-span-8 flex flex-col gap-gutter-md">
+
+        <!-- Opponent Staked 3 Cards -->
+        <div class="rounded-xl bg-light-surface-container-low border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="px-2 py-0.5 rounded-sm bg-crimson text-on-crimson font-label text-label-sm" data-design-text-token="label-sm">RIVAL · 0x9F2...4C1A</span>
+              <h2 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Cartas Apostadas por el Perdedor (Tu Botín)</h2>
+            </div>
+            <span class="font-mono text-mono-sm text-crimson tabular-nums" data-design-text-token="mono-sm">ATK Total 8,650</span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-gutter-md">
+            <article class="rounded-lg bg-light-surface-container-lowest border border-crimson p-gutter-sm flex flex-col gap-gutter-xs shadow-sm">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrBU_ZxuxgCVM-lxU5zRlanQWmFMoHngIrRoYfP079sLm9qEj-RDmoPGLVzi_rCqDilEGrDdd37dWISSFuz1_KmXOcHnlrFZv3-CiWq_cMT3-aA9ismJ6N97LAQrvAZNSZx-yzKFXsIQQnj4dcL26xAtCHEmceSZDb1dotpJoNk95Z3KBvOK7_DfJJZJABvXU3HIzcb8IQ7QKEmr0dSdYt3fz4Qh8S6Jv9URD-8WFaP6lB-YUt2FjDWDNNA" alt="Cyber Ape" onerror="this.onerror=null;this.src='images/placeholder.svg'" class="w-full h-36 rounded-md object-cover">
+              <div class="flex items-center justify-between gap-1">
+                <span class="font-title text-title-md text-light-on-surface truncate" data-design-text-token="title-md">Cyber Ape</span>
+                <span class="px-1.5 py-0.5 rounded-sm bg-crimson text-on-crimson font-mono text-mono-sm" data-design-text-token="mono-sm">5★</span>
+              </div>
+              <span class="font-mono text-mono-sm text-crimson tabular-nums" data-design-text-token="mono-sm">ATK 2900 / DEF 2400</span>
+            </article>
+
+            <article class="rounded-lg bg-light-surface-container-lowest border border-crimson p-gutter-sm flex flex-col gap-gutter-xs shadow-sm">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrAiGS60pROhE7xZwYwVfb7TMObazXlCM71TdyxhAcZOUIs1XHRYQJ9Ey2p49PaUqLao5_yxpJOgQN9t14AiKbe4wUjiTOY_b9jW4cSzEoi8dK1wthm84vY3sZRh0VoJKgeSq322HBDzeS4VFPQs4V0nyJBNFjFLJ_I61ImO0vjAzz8UfU2h793rXpBlZEKth6NTwvhewgpAr87hXFgZDd-gLNagpLoErWaq37ySJkb7Sd47yzsqm21lZlP1" alt="Súper Mecha" onerror="this.onerror=null;this.src='images/placeholder.svg'" class="w-full h-36 rounded-md object-cover">
+              <div class="flex items-center justify-between gap-1">
+                <span class="font-title text-title-md text-light-on-surface truncate" data-design-text-token="title-md">Súper Mecha</span>
+                <span class="px-1.5 py-0.5 rounded-sm bg-crimson text-on-crimson font-mono text-mono-sm" data-design-text-token="mono-sm">5★</span>
+              </div>
+              <span class="font-mono text-mono-sm text-crimson tabular-nums" data-design-text-token="mono-sm">ATK 2850 / DEF 2700</span>
+            </article>
+
+            <article class="rounded-lg bg-light-surface-container-lowest border border-crimson p-gutter-sm flex flex-col gap-gutter-xs shadow-sm">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrD_3b3cpw8HL9GbHKoFNuFIKBwmO5fO65nVGFMz2nKsUY7pzB3uSef_qjViho7_p1owCwyKnR2S0s38NWN0ma8uVOgh1dxvlfe3gMOjcHPTQ6GtyaGiX9fxesUdMMuDUCj5T3rrKkaljt06HY1acHnsToeiyJGVA1-p33LRCs4wr-rCBWi-RdsmkxTozEn49ufDAZ2NamP0zb2hZKcKw6McQsLwMazlTWyV1M0tOjf0v1xXGIDUg3Lp7w" alt="Titán Kaiju" onerror="this.onerror=null;this.src='images/placeholder.svg'" class="w-full h-36 rounded-md object-cover">
+              <div class="flex items-center justify-between gap-1">
+                <span class="font-title text-title-md text-light-on-surface truncate" data-design-text-token="title-md">Titán Kaiju</span>
+                <span class="px-1.5 py-0.5 rounded-sm bg-crimson text-on-crimson font-mono text-mono-sm" data-design-text-token="mono-sm">5★</span>
+              </div>
+              <span class="font-mono text-mono-sm text-crimson tabular-nums" data-design-text-token="mono-sm">ATK 2900 / DEF 2600</span>
+            </article>
+          </div>
+        </div>
+
+        <!-- Player Staked 3 Cards -->
+        <div class="rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="px-2 py-0.5 rounded-sm bg-emerald text-on-emerald font-label text-label-sm" data-design-text-token="label-sm">TU EQUIPO 3v3</span>
+              <h2 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Tus 3 Cartas Apostadas en Escrow</h2>
+            </div>
+            <span id="antedt-my-atk" class="font-mono text-mono-sm text-emerald tabular-nums" data-design-text-token="mono-sm">ATK Total 9,450</span>
+          </div>
+
+          <div id="antedt-my-grid" class="grid grid-cols-3 gap-gutter-md"></div>
+        </div>
+
+      </section>
+
+      <!-- Right 4 Cols: Swap Card & Escrow Battle Action -->
+      <aside class="col-span-4 flex flex-col gap-gutter-md">
+
+        <!-- Available Deck to Stake -->
+        <div class="rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Cambiar Cartas de Entrada</span>
+            <span class="font-mono text-mono-sm text-light-primary tabular-nums" data-design-text-token="mono-sm">3 / 3</span>
+          </div>
+          <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Toca cualquier héroe de tu colección para incluirlo en tu apuesta de 3 cartas.</p>
+          <div id="antedt-pool" class="grid grid-cols-2 gap-gutter-xs"></div>
+        </div>
+
+        <!-- Escrow Rules & Battle CTA -->
+        <div class="rounded-xl bg-light-surface-container-low border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Contrato Escrow 137</span>
+            <span class="px-gutter-sm py-0.5 rounded-full bg-gold text-on-gold font-mono text-mono-sm" data-design-text-token="mono-sm">Auto-Acreditación</span>
+          </div>
+          <p id="antedt-log" class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Al iniciar, ambos bloquean 3 NFTs. El vencedor recibe las 6 cartas acreditadas en automático en su billetera Polygon.</p>
+
+          <div class="flex items-center justify-between gap-gutter-xs">
+            <label for="antedt-buyer-name" class="font-label text-label-sm text-light-on-surface-variant shrink-0" data-design-text-token="label-sm">Duelista:</label>
+            <input id="antedt-buyer-name" type="text" value="Jugador_01" maxlength="24" class="w-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-gutter-sm py-0.5 font-mono text-mono-sm text-light-on-surface focus:outline-none focus:border-light-primary focus-visible:ring-2 focus-visible:ring-light-primary">
+          </div>
+
+          <div class="flex items-center justify-between gap-gutter-xs rounded-md bg-light-surface-container-lowest border border-light-outline-variant px-gutter-sm py-gutter-xs">
+            <span class="font-label text-label-sm text-emerald flex items-center gap-1" data-design-text-token="label-sm">
+              <span class="material-symbols-outlined text-body-md" aria-hidden="true">toll</span>
+              <span>Pozo Extra: +250 $MPOLY</span>
+            </span>
+            <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">20% Caja Admin</span>
+          </div>
+
+          <!-- COMPONENT: button-primary -->
+          <button id="antedt-battle-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-gutter-md rounded-full bg-light-primary text-light-on-primary shadow-md hover:bg-light-primary-container active:translate-y-0.5 transition-transform duration-state-change">
+            <span class="material-symbols-outlined text-headline-md" aria-hidden="true">swords</span>
+            <span id="antedt-battle-lbl" class="font-label text-label-lg" data-design-text-token="label-lg">APOSTAR 3 CARTAS Y DUELAR</span>
+          </button>
+        </div>
+
+        <!-- Biombo Electrónico de Duelos -->
+        <div class="rounded-xl bg-dark-surface-container-lowest border border-dark-outline-variant p-gutter-md flex flex-col gap-1">
+          <div class="flex items-center justify-between gap-gutter-xs">
+            <span class="font-title text-title-md text-dark-primary flex items-center gap-1" data-design-text-token="title-md">
+              <span class="material-symbols-outlined text-headline-md" aria-hidden="true">lightbulb</span>
+              <span>Biombo Electrónico</span>
+            </span>
+            <span id="antedt-biombo-count" class="font-mono text-mono-sm text-dark-secondary tabular-nums" data-design-text-token="mono-sm">1 Reg.</span>
+          </div>
+          <div id="antedt-biombo-list" class="flex flex-col gap-0.5">
+            <div class="flex items-center justify-between gap-gutter-xs font-mono text-mono-sm">
+              <span class="text-dark-on-surface truncate">Elena_Wuxia · +3 Cartas</span>
+              <span class="text-dark-secondary shrink-0">Acreditadas ✓</span>
+            </div>
+          </div>
+        </div>
+
+      </aside>
+    </main>
+
+  </div>
+
+  <script data-stitch-original-script="75213c390ecd7b23===../../images/manhua_rey_mono.jpg|||ef4ebc76944d9dca===../../images/manhua_nezha.jpg|||b1af1b142c6cc78d===../../images/manhua_erlang_shen.jpg|||35359f16cf41f5f4===../../images/manhua_diosa_luna.jpg|||396c2b43fb1f47e3===../../images/nft_cyber_samurai.jpg|||0945b3f4ec0fdfef===../../images/crypto_polygon_knight.jpg">
+    (function () {
+      const POOL = [
+        { name: 'Rey Mono', atk: 3400, def: 2900, img: 'https://lh3.googleusercontent.com/aida/ALJJyrCPx942kB2OBGWj7O2_3MKuHO8watTQN1OSVdd6dGetg7X3X-fgD9Bm00MMsB3iSy7_9jWUSRscUOlbOgKBzWz_EGDiU9EqEY5tA60dxwDFd0Gssin0crnPjy0GZrXZP5XtHY6Nwx4QaZfanCvNhXzmrVqYJWSj2WLGnWrMXocmIvxS0Lh24HC7Si6R9JI32LSVqPnckOAzUuOIu6QL9Fz9ywa7Kt0yUylUejvPYaWKQkVS1jTkbe_rsQ' },
+        { name: 'Nezha', atk: 3100, def: 2500, img: 'https://lh3.googleusercontent.com/aida/ALJJyrAFEtmIr8XaZJVk7CqebyR48MYQMxyWsTi3CyuB9LCTyCUvmFS0uuKxKWIhjaDp5K-WlH0Or6mAu0aH6r6JiZBJ1Dwc4vkjJ-_eUY3vqCi4lISprk0YvXHzEh5KMZz05M2uVH3UZfHR_N33IWZo-ymTSaH3Fo-6czE5smDIKkrF-QsvE95JQKTp6MZMPA_RyN83-YmPchLaVzEjn6DBQz3dq4GYSIaRDcSTbUyKQkI1w9oiAhM' },
+        { name: 'Erlang Shen', atk: 2950, def: 2700, img: 'https://lh3.googleusercontent.com/aida/ALJJyrBLyfzpEfHsIw4NfgGg9xMC_RNlPlfsGzQH87b3h7N0h21UgfmSTpLv9APrttBfDwTpM6CkKVD4MKnahZK--gVwwsIlTnUyVv6PmQHICnobDSEP6SLPnBCOZz4dDUsR5ooKZzqKQL-uZPp0NNIr5B0bD0lYy98XGkXolOCA9ZXIxp71mFDeQVkaK-318tiEB4cXzxQeCy_K4Svp6No-Cop7mfpSGD7H99bJO8v2dkBFKTMzpztJC_W3NwZUPA' },
+        { name: "Chang'e", atk: 2600, def: 3200, img: 'https://lh3.googleusercontent.com/aida/ALJJyrAIyPX9YtwsUvMmaRQOCH_gbWVOgiOTkOTWed0vcjLIkrHYUxCLQovihDnyXTzesp7uY251Zk32co8zbmtqMuj1DQ0CBE5Dpz9S_ajGnqgMcTIKWTTfKNpI8VSjRfErYnB6UROvmD6zRmuaNpYY1pnHkqapmS1z593sfhaL3onLkfZwsT70mqtvLkONhyUFrmSQVvvI5PYDpSkSpBTdEalW0e2Vnjy_vS0lWOhFR0DKAX2_qzN6W1JS0uuX' },
+        { name: 'Samurái Cyber', atk: 3000, def: 2500, img: 'https://lh3.googleusercontent.com/aida/ALJJyrBJ15D7x3weq7DXfsvjlZD8yjtQYKG0TUjChA3awrOSYJws_gwTC0Yrs5OXGRy_uqCbn9AK1U-Ocsf3fGhuRHAzak-unBQ949SAFvfnYaHBd7BohU4k7jq-oTljZsfv7Hpk6Q3lSAinnAtQNOMpEed2XT9W1N_0IBc-fqZ7smaDsEpsQTGSy9oGay2AAJHet8svuq9MFE_shoBMfIcRy8IE1MoMYRcMtGhcMbAJAhEv8J9C9zAC-_DOEMM' },
+        { name: 'Polygon Knight', atk: 2800, def: 3000, img: 'https://lh3.googleusercontent.com/aida/ALJJyrClPoE9oFXkjoM-ELL1bDtPAhVAwkgB9EKza0HL47AiASjAp4EQaWHKzeOfXObA6bSM78QnLmmTlPvVo2IWkh--Tl1iiJsRq42CcPPn7sxbJTWYBoduz9FAjLZXd4aCmlokJ-dHzGv-ToZoxmxkqyO1MjvftZ_Tc04obNoozHTK7JpI6xV4OmHYfD9H6hvEFztkQ7CVO1USt67HMbBpVqeeos0TEpSyNexeqSniiZlkbSDHehfI8UUkbBh22I_tww' }
+      ];
+
+      let selected = [0, 1, 2];
+      let phase = 'ready';
+
+      const myGrid = document.getElementById('antedt-my-grid');
+      const poolEl = document.getElementById('antedt-pool');
+      const atkEl = document.getElementById('antedt-my-atk');
+      const battleBtn = document.getElementById('antedt-battle-btn');
+      const battleLbl = document.getElementById('antedt-battle-lbl');
+      const statusEl = document.getElementById('antedt-status');
+      const logEl = document.getElementById('antedt-log');
+      const buyerInput = document.getElementById('antedt-buyer-name');
+      const biomboList = document.getElementById('antedt-biombo-list');
+      const biomboCount = document.getElementById('antedt-biombo-count');
+
+      function render() {
+        const totalAtk = selected.reduce((acc, idx) => acc + POOL[idx].atk, 0);
+        atkEl.textContent = 'ATK Total ' + totalAtk.toLocaleString('en-US');
+
+        myGrid.innerHTML = selected.map((idx) => {
+          const c = POOL[idx];
+          return `
+            <article class="rounded-lg bg-light-surface-container-low border-2 border-gold p-gutter-sm flex flex-col gap-gutter-xs">
+              <img src="${c.img}" alt="${c.name}" onerror="this.onerror=null;this.src='images/placeholder.svg'" class="w-full h-36 rounded-md object-cover">
+              <div class="flex items-center justify-between gap-1">
+                <span class="font-title text-title-md text-light-on-surface truncate" data-design-text-token="title-md">${c.name}</span>
+                <span class="px-1.5 py-0.5 rounded-sm bg-emerald text-on-emerald font-mono text-mono-sm" data-design-text-token="mono-sm">Listo</span>
+              </div>
+              <span class="font-mono text-mono-sm text-emerald tabular-nums" data-design-text-token="mono-sm">ATK ${c.atk} / DEF ${c.def}</span>
+            </article>
+          `;
+        }).join('');
+
+        poolEl.innerHTML = POOL.map((c, i) => {
+          const isIn = selected.includes(i);
+          return `
+            <button type="button" data-idx="${i}" class="antedt-pick flex items-center gap-gutter-xs p-gutter-xs rounded-lg border ${isIn ? 'bg-light-primary-container text-light-on-primary-container border-light-primary' : 'bg-light-surface-container-low text-light-on-surface border-light-outline-variant'}">
+              <img src="${c.img}" alt="${c.name}" onerror="this.onerror=null;this.src='images/placeholder.svg'" class="w-8 h-8 rounded-full object-cover shrink-0">
+              <span class="font-label text-label-sm truncate" data-design-text-token="label-sm">${c.name}</span>
+            </button>
+          `;
+        }).join('');
+
+        poolEl.querySelectorAll('.antedt-pick').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            if (phase !== 'ready') return;
+            const idx = Number(btn.getAttribute('data-idx'));
+            if (!selected.includes(idx)) {
+              selected = [selected[1], selected[2], idx];
+              render();
+            }
+          });
+        });
+      }
+
+      battleBtn.addEventListener('click', () => {
+        const totalAtk = selected.reduce((acc, idx) => acc + POOL[idx].atk, 0);
+        if (phase === 'ready') {
+          phase = 'claimed';
+          const userName = (buyerInput.value || 'Jugador_01').trim();
+          statusEl.textContent = '6/6 Acreditadas Auto';
+          logEl.textContent = '¡Victoria ' + totalAtk.toLocaleString('en-US') + ' vs 8,650! Cyber Ape, Súper Mecha y Titán Kaiju acreditados automáticamente.';
+          battleBtn.className = 'w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-gutter-md rounded-full bg-emerald text-on-emerald shadow-md active:translate-y-0.5 transition-transform duration-state-change';
+          battleLbl.textContent = 'BOTÍN ACREDITADO AUTO (6/6)';
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between gap-gutter-xs font-mono text-mono-sm';
+          const left = document.createElement('span');
+          left.className = 'text-dark-on-surface truncate';
+          left.textContent = userName + ' · +3 Cartas Rival';
+          const right = document.createElement('span');
+          right.className = 'text-dark-secondary shrink-0';
+          right.textContent = 'Acreditadas ✓';
+          row.appendChild(left);
+          row.appendChild(right);
+          biomboList.prepend(row);
+          biomboCount.textContent = biomboList.children.length + ' Reg.';
+        }
+      });
+
+      const walletBtn = document.getElementById('antedt-wallet-btn');
+      const walletLbl = document.getElementById('antedt-wallet-lbl');
+      walletBtn.addEventListener('click', async () => {
+        let addr = '0x71C9...9A4B';
+        if (window.ethereum && window.ethereum.request) {
+          try {
+            const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+            if (accounts && accounts[0]) {
+              addr = accounts[0].slice(0, 6) + '...' + accounts[0].slice(-4);
+            }
+            await window.ethereum.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: '0x89' }] }).catch(() => {});
+          } catch (e) {
+            walletLbl.textContent = 'Conexión cancelada';
+            return;
+          }
+        }
+        walletBtn.className = 'inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-emerald text-on-emerald shadow-sm transition-transform duration-state-change shrink-0';
+        walletLbl.textContent = addr + ' · Polygon';
+      });
+
+      render();
+    })();
+  </script>
+
+
+</body></html>
