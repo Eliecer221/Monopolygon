@@ -17,9 +17,10 @@ dependencias de ejecución.
 - `js/api.js` — cliente de la clasificación global. `apiEnabled()` decide si hay
   backend (variable `TAKTAK_API_BASE` o protocolo HTTP).
 - `js/main.js` — configuración, guardado/carga y arranque.
-- `index.html` es el Hub del Multiverso, `duelos.html` la vista de duelo de cartas
-  NFT, `historia.html` el modo historia, `arena.html` la arena de duelo y `clasico.html` el
-  juego de mesa, que es el que cargan `test/ui.mjs` e `test/integration.mjs`.
+- `index.html` es el contenedor único: un iframe a `hub.html` y un menú flotante hacia
+  el resto de secciones, de modo que todo el juego vive bajo un solo enlace.
+  `duelos.html`, `historia.html`, `arena.html` y `clasico.html` son las vistas; el juego de
+  mesa es el que cargan `test/ui.mjs` e `test/integration.mjs`.
 - `server/server.mjs` — servidor HTTP y API de clasificación. `createServer()`
   acepta un `store` inyectable para las pruebas; sin `MONGODB_URI` responde 503.
 
