@@ -23,3 +23,35 @@ services:
       # Se introduce en el panel de Render, nunca en el repositorio.
       - key: MONGODB_URI
         sync: false
+      # Contrato $MPOLY (opcional). Se rellena con lo que devuelve
+      # `npm run contract:deploy`; vacío mantiene el minado solo en la cuenta.
+      - key: MPOLY_CONTRACT_ADDRESS
+        value: "0xE8B50Fd0167A405F80964E6f934Ce7cd38a04D7C"
+      - key: MPOLY_CHAIN_ID
+        value: "137"
+      - key: MPOLY_EXPLORER_URL
+        value: "https://polygonscan.com"
+      # Minería on-chain con vales firmados.
+      - key: MINING_CONTRACT
+        value: "0xE8B50Fd0167A405F80964E6f934Ce7cd38a04D7C"
+      - key: CHAIN_ID
+        value: "137"
+      - key: VOUCHER_TTL_SECONDS
+        value: "600"
+      - key: REWARD_FACTOR
+        value: "1000000000000000"
+      - key: REPORT_SIGNER_KEY
+        sync: false
+      # Correo saliente (opcional). Render pide los valores secretos al aplicar.
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_SECURE
+        value: "false"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: SMTP_FROM
+        sync: false

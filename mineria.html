@@ -21,6 +21,7 @@
       <p>Regístrate con tu correo electrónico para minar $MPOLY en los seis mundos.</p>
       <div class="actions">
         <a class="solid" href="cuenta.html">Registrarme con correo</a>
+        <a href="guia.html">Guía del jugador 📖</a>
         <a href="hub.html">Volver al hub</a>
       </div>
     </section>
@@ -32,6 +33,7 @@
           <div class="stat"><small>Minado total</small><strong id="stat-mined">0</strong></div>
           <div class="stat"><small>Caja admin (20%)</small><strong id="stat-fee">0</strong></div>
         </div>
+        <p id="contract-note" class="hint"></p>
         <p id="msg" class="msg" role="status" aria-live="polite"></p>
       </div>
 
@@ -41,12 +43,45 @@
       </div>
 
       <div class="card" style="margin-top:16px">
+        <h2>Auto-minar</h2>
+        <label class="auto">
+          <input type="checkbox" id="auto-mine">
+          Minar automáticamente el mejor mundo cada 60 s mientras esta página esté abierta
+        </label>
+        <p class="hint">El servidor sigue respetando el enfriamiento de 60 segundos. Si cierras la página, se detiene.</p>
+      </div>
+
+      <div class="card" style="margin-top:16px">
         <h2>Últimos minados</h2>
         <div class="ledger" id="ledger"><div><span>Sin minados todavía</span><strong>—</strong></div></div>
+      </div>
+
+      <div class="card" style="margin-top:16px" id="onchain" hidden>
+        <h2>Cobrar en Polygon</h2>
+        <div class="rows">
+          <div class="row"><span>Contrato</span><strong id="onchain-contract" class="mono">—</strong></div>
+          <div class="row"><span>Red</span><strong id="onchain-network">—</strong></div>
+          <div class="row"><span>Fondo del contrato</span><strong id="onchain-pool">—</strong></div>
+          <div class="row"><span>Pendiente de cobro</span><strong id="onchain-pending">0 mpg</strong></div>
+        </div>
+        <div class="actions">
+          <button class="primary" id="connect-wallet" type="button">Conectar MetaMask</button>
+          <button class="primary" id="claim" type="button" disabled>Cobrar en Polygon</button>
+          <button class="primary" id="add-token" type="button" disabled>Añadir $MPOLY</button>
+          <a id="swap-usdt" href="#" target="_blank" rel="noopener">Cambiar a USDT ↗</a>
+          <a id="pool-usdt" href="liquidez.html">Añadir liquidez MPOLY/POL o USDT 💧</a>
+          <a id="open-metamask" href="#" target="_blank" rel="noopener">Abrir en MetaMask (móvil)</a>
+        </div>
+        <p id="onchain-msg" class="msg" role="status" aria-live="polite"></p>
+        <p class="hint">El cobro se firma en MetaMask. La app no pide ni guarda tu clave privada.
+          En el móvil, <strong>Abrir en MetaMask</strong> conecta la wallet sin copiar direcciones.
+          Si el cobro está desactivado por firmante, revisa
+          <a href="seguridad-contrato.html">Seguridad del contrato</a>.</p>
       </div>
     </section>
   </main>
 
+  <script src="js/config.js"></script>
   <script type="module" src="js/page-mineria.js"></script>
 </body>
 </html>

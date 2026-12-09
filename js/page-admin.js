@@ -1,4 +1,4 @@
-import { ADMIN_EMAIL, adminSummary, currentUser, mode } from "./cuenta.js";
+import { ADMIN_EMAIL, adminSummary, currentUser, mode, sendTestEmail } from "./cuenta.js";
 
 const el = (id) => document.getElementById(id);
 const gate = el("gate");
@@ -27,6 +27,20 @@ function renderRows(rows) {
   }
 }
 
+function renderContract(info = {}) {
+  el("contract-status").textContent = info.configured ? "desplegado" : "sin desplegar";
+  el("contract-network").textContent =
+    info.configured && (info.network || info.chainId) ? info.network || `red ${info.chainId}` : "—";
+  el("contract-address").textContent = info.address || "—";
+  el("contract-email").textContent = info.adminEmail || ADMIN_EMAIL;
+}
+
+function renderMail(mail = {}) {
+  el("mail-status").textContent = mail.enabled
+    ? `activo${mail.from ? ` · ${mail.from}` : ""}`
+    : "sin configurar";
+}
+
 async function load() {
   const kind = await mode();
   el("modo").textContent =
@@ -44,6 +58,8 @@ async function load() {
 
   try {
     const data = await adminSummary();
+    renderContract(data.contract);
+    renderMail(data.mail);
     el("stat-users").textContent = String(data.users.length);
     el("stat-mined").textContent = `${data.totals.mined} mpg`;
     el("stat-fee").textContent = `${data.totals.fee} mpg`;
@@ -58,6 +74,17 @@ async function load() {
 el("refresh").addEventListener("click", (event) => {
   event.preventDefault();
   load();
+});
+
+el("email-test").addEventListener("click", async (event) => {
+  event.preventDefault();
+  say("Enviando correo de prueba…");
+  try {
+    await sendTestEmail();
+    say("Correo de prueba enviado", "ok");
+  } catch (error) {
+    say(error.message, "error");
+  }
 });
 
 load();

@@ -2,69 +2,185 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Monopolygon — Juego completo</title>
-  <meta name="description" content="Monopolygon: hub del multiverso, duelos de cartas NFT, modo historia, arena de fusión y el clásico Monopoly TAK TAK.">
+  <meta name="description" content="Monopolygon en una sola app: hub, duelos, historia, arena, Monopoly clásico, minado $MPOLY, cuenta, guía y administración.">
   <meta name="theme-color" content="#120F0C">
   <style>
-    :root { --gold: #F59E0B; --ink: #231914; }
-    html, body { margin: 0; height: 100%; background: #120F0C; }
-    #app { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
-    #menu { position: fixed; right: 14px; bottom: 14px; z-index: 20; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
-    #menu-list {
-      display: none; flex-direction: column; gap: 2px; padding: 6px; border-radius: 16px;
-      background: rgba(35, 25, 20, .96); border: 1px solid rgba(245, 158, 11, .35);
-      box-shadow: 0 10px 30px rgba(0, 0, 0, .5);
+    :root {
+      --gold: #F59E0B;
+      --text: #FFF1EB;
+      --muted: #c9b7a8;
+      --bar: #120F0C;
+      --bar-2: #1b1410;
     }
-    #menu-list.open { display: flex; }
-    #menu-list a {
-      color: #FFF1EB; text-decoration: none; white-space: nowrap;
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: var(--bar);
+      color: var(--text);
+    }
+    body {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      overflow: hidden;
       font: 600 14px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif;
-      padding: 9px 14px; border-radius: 10px;
     }
-    #menu-list a:hover { background: rgba(245, 158, 11, .18); }
-    #menu-toggle {
-      width: 48px; height: 48px; border-radius: 999px; cursor: pointer; font-size: 20px; line-height: 1;
-      color: var(--gold); background: rgba(35, 25, 20, .96);
-      border: 1px solid rgba(245, 158, 11, .5); box-shadow: 0 10px 24px rgba(0, 0, 0, .5);
+    #appbar {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      background: linear-gradient(180deg, var(--bar-2), var(--bar));
+      border-bottom: 1px solid rgba(245, 158, 11, .25);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, .25);
     }
-    #menu-toggle:focus-visible, #menu-list a:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+      color: var(--gold);
+      font-weight: 800;
+      letter-spacing: .02em;
+    }
+    .brand span { font-size: 18px; }
+    .brand strong { font-size: 15px; }
+    #tabs {
+      flex: 1 1 auto;
+      display: flex;
+      gap: 4px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 2px;
+      scrollbar-width: none;
+    }
+    #tabs::-webkit-scrollbar { display: none; }
+    #tabs button {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font: 600 13px/1 inherit;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    #tabs button:hover {
+      background: rgba(245, 158, 11, .12);
+      color: var(--text);
+    }
+    #tabs button.active {
+      background: rgba(245, 158, 11, .18);
+      border-color: rgba(245, 158, 11, .45);
+      color: var(--gold);
+    }
+    #tabs button:focus-visible {
+      outline: 2px solid var(--gold);
+      outline-offset: 2px;
+    }
+    #app {
+      flex: 1 1 auto;
+      width: 100%;
+      border: 0;
+      background: var(--bar);
+    }
+    @media (max-width: 720px) {
+      #appbar { padding: 6px 8px; gap: 6px; }
+      .brand strong { display: none; }
+      #tabs button { padding: 8px 10px; font-size: 12px; }
+    }
+    @media (max-width: 420px) {
+      .brand span { font-size: 16px; }
+    }
   </style>
 </head>
 <body>
-  <iframe id="app" name="app" src="hub.html" title="Monopolygon"></iframe>
-
-  <div id="menu">
-    <nav id="menu-list" aria-label="Secciones de Monopolygon">
-      <a href="hub.html" target="app">Hub del Multiverso</a>
-      <a href="duelos.html" target="app">Duelos de Cartas</a>
-      <a href="historia.html" target="app">Modo Historia</a>
-      <a href="arena.html" target="app">Arena de Duelo</a>
-      <a href="clasico.html" target="app">Monopoly Clásico</a>
-      <a href="mineria.html" target="app">Minado $MPOLY</a>
-      <a href="cuenta.html" target="app">Mi cuenta</a>
-      <a href="admin.html" target="app">Administración</a>
+  <header id="appbar">
+    <div class="brand" aria-label="Monopolygon"><span>🎩</span><strong>Monopolygon</strong></div>
+    <nav id="tabs" role="tablist" aria-label="Secciones de Monopolygon">
+      <button type="button" role="tab" data-page="hub.html" data-id="hub" aria-selected="true">🏠 Hub</button>
+      <button type="button" role="tab" data-page="clasico.html" data-id="clasico" aria-selected="false">🎲 Clásico</button>
+      <button type="button" role="tab" data-page="duelos.html" data-id="duelos" aria-selected="false">🃏 Duelos</button>
+      <button type="button" role="tab" data-page="historia.html" data-id="historia" aria-selected="false">🗺️ Historia</button>
+      <button type="button" role="tab" data-page="arena.html" data-id="arena" aria-selected="false">⚔️ Arena</button>
+      <button type="button" role="tab" data-page="mineria.html" data-id="mineria" aria-selected="false">⛏️ Minar</button>
+      <button type="button" role="tab" data-page="liquidez.html" data-id="liquidez" aria-selected="false">💧 Liquidez</button>
+      <button type="button" role="tab" data-page="cuenta.html" data-id="cuenta" aria-selected="false">👤 Cuenta</button>
+      <button type="button" role="tab" data-page="guia.html" data-id="guia" aria-selected="false">📖 Guía</button>
+      <button type="button" role="tab" data-page="admin.html" data-id="admin" aria-selected="false">🛠️ Admin</button>
+      <button type="button" role="tab" data-page="lanzar.html" data-id="lanzar" aria-selected="false">🚀 Lanzar</button>
+      <button type="button" role="tab" data-page="seguridad-contrato.html" data-id="seguridad" aria-selected="false">🔐 Seguridad</button>
     </nav>
-    <button id="menu-toggle" type="button" aria-expanded="false" aria-controls="menu-list" aria-label="Abrir menú de secciones">☰</button>
-  </div>
+  </header>
+
+  <iframe id="app" name="app" title="Monopolygon" allow="clipboard-write"></iframe>
 
   <script>
-    const list = document.getElementById('menu-list');
-    const toggle = document.getElementById('menu-toggle');
+    const PAGES = {
+      hub: "hub.html",
+      clasico: "clasico.html",
+      duelos: "duelos.html",
+      historia: "historia.html",
+      arena: "arena.html",
+      mineria: "mineria.html",
+      liquidez: "liquidez.html",
+      cuenta: "cuenta.html",
+      guia: "guia.html",
+      admin: "admin.html",
+      lanzar: "lanzar.html",
+      seguridad: "seguridad-contrato.html",
+    };
+    const tabs = [...document.querySelectorAll("#tabs button")];
+    const app = document.getElementById("app");
 
-    function setOpen(open) {
-      list.classList.toggle('open', open);
-      toggle.setAttribute('aria-expanded', String(open));
-      toggle.textContent = open ? '✕' : '☰';
+    function idForPage(page) {
+      const file = page.split("?")[0].split("#")[0].split("/").pop();
+      return tabs.find((tab) => tab.dataset.page === file)?.dataset.id || "";
     }
 
-    toggle.addEventListener('click', () => setOpen(!list.classList.contains('open')));
-    list.addEventListener('click', (event) => {
-      if (event.target.tagName === 'A') setOpen(false);
+    function setActive(id) {
+      for (const tab of tabs) {
+        const active = tab.dataset.id === id;
+        tab.classList.toggle("active", active);
+        tab.setAttribute("aria-selected", String(active));
+      }
+    }
+
+    function show(id, { push = true } = {}) {
+      const safe = id in PAGES ? id : "hub";
+      setActive(safe);
+      const page = PAGES[safe];
+      if (app.getAttribute("src") !== page) app.setAttribute("src", page);
+      if (push) history.replaceState(null, "", `#${safe}`);
+    }
+
+    tabs.forEach((tab) => {
+      tab.addEventListener("click", () => show(tab.dataset.id));
     });
-    document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape') setOpen(false);
+
+    app.addEventListener("load", () => {
+      try {
+        const file = app.contentWindow.location.pathname.split("/").pop() || "hub.html";
+        const id = idForPage(file);
+        if (id) {
+          setActive(id);
+          history.replaceState(null, "", `#${id}`);
+        }
+      } catch {
+        /* el iframe es del mismo origen; si falla, se mantiene la pestaña actual */
+      }
     });
+
+    const initial = location.hash.replace(/^#/, "");
+    show(initial in PAGES ? initial : "hub", { push: false });
   </script>
 </body>
 </html>

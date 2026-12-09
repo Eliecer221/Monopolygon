@@ -15,6 +15,9 @@ import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { MongoClient } from "mongodb";
 import { ADMIN_EMAIL, COOLDOWN_MS, MAX_LEDGER, rewardFor } from "../js/mundos.js";
+import { createMailer } from "./mailer.mjs";
+import { loadEnv } from "./load-env.mjs";
+import { createMiningService, reportHashFor } from "./voucher.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const MAX_LIMIT = 50;
@@ -35,6 +38,15 @@ const MIME = {
   ".png": "image/png",
   ".jpg": "image/jpeg",
   ".ico": "image/x-icon",
+};
+
+const CONTRACT_ADDRESS_RE = /^0x[0-9a-fA-F]{40}$/;
+const NETWORK_NAMES = {
+  1: "Ethereum",
+  137: "Polygon",
+  80001: "Polygon Mumbai",
+  80002: "Polygon Amoy",
+  11155111: "Sepolia",
 };
 
 export function clampLimit(value) {
@@ -91,8 +103,8 @@ function passwordMatches(password, user) {
   return candidate.length === stored.length && timingSafeEqual(candidate, stored);
 }
 
-function roleFor(email) {
-  return email === ADMIN_EMAIL ? "admin" : "player";
+function roleFor(email, adminEmail = ADMIN_EMAIL) {
+  return email === adminEmail ? "admin" : "player";
 }
 
 function publicUser(user) {
@@ -110,7 +122,18 @@ function parseCookies(header = "") {
 }
 
 function emptyWallet(email) {
-  return { email, balance: 0, mined: 0, feePaid: 0, lastMine: 0, ledger: [] };
+  return {
+    email,
+    balance: 0,
+    mined: 0,
+    feePaid: 0,
+    lastMine: 0,
+    ledger: [],
+    claimed: 0,
+    pendingVoucher: null,
+    lastClaimTx: null,
+    lastClaimAt: 0,
+  };
 }
 
 function memoryBackend() {
@@ -242,13 +265,60 @@ export function createServer({
   dbName = process.env.MONGODB_DB || "monopoly_taktak",
   store = null,
   adminEmail = process.env.ADMIN_EMAIL || ADMIN_EMAIL,
+  contractAddress = process.env.MPOLY_CONTRACT_ADDRESS || "",
+  chainId = process.env.MPOLY_CHAIN_ID || "",
+  explorerUrl = process.env.MPOLY_EXPLORER_URL || "",
   backend = null,
+  mailer = null,
+  mining = null,
   rateLimit = POSTS_PER_MINUTE,
 } = {}) {
   let client = null;
   let scores = store;
   let accounts = backend;
   const hits = new Map();
+  const adminAccount = normalizeEmail(adminEmail) || ADMIN_EMAIL;
+  const mail = mailer || createMailer();
+  const miningService = mining || createMiningService();
+
+  async function notify(message) {
+    try {
+      return await mail.send(message);
+    } catch (error) {
+      return { delivered: false, reason: error?.message || "error de correo" };
+    }
+  }
+
+  // El registro no espera a un SMTP lento: como máximo 1,5 s y sigue en segundo plano.
+  async function notifySoon(message) {
+    const timeout = new Promise((resolve) => {
+      const timer = setTimeout(() => resolve({ delivered: false, pending: true }), 1500);
+      timer.unref?.();
+    });
+    return Promise.race([notify(message), timeout]);
+  }
+
+  function contractInfo() {
+    const address = CONTRACT_ADDRESS_RE.test(String(contractAddress).trim())
+      ? String(contractAddress).trim()
+      : "";
+    const parsedChain = Number.parseInt(chainId, 10);
+    const id = Number.isFinite(parsedChain) ? parsedChain : null;
+    return {
+      configured: Boolean(address),
+      address: address || null,
+      chainId: address ? id : null,
+      network: address && id ? NETWORK_NAMES[id] || `red ${id}` : null,
+      explorer: explorerUrl || null,
+      symbol: "MPOLY",
+      decimals: 18,
+      adminEmail: adminAccount,
+    };
+  }
+
+  function claimableMpg(wallet) {
+    return Math.max(0, (wallet?.balance || 0) - (wallet?.claimed || 0));
+  }
 
   async function collection() {
     if (scores) return scores;
@@ -314,7 +384,37 @@ export function createServer({
 
     if (pathname === "/api/auth/status") {
       const db = await accountStore();
-      return send(res, 200, { ok: true, backend: db.kind, admin: adminEmail });
+      return send(res, 200, {
+        ok: true,
+        backend: db.kind,
+        admin: adminAccount,
+        contract: contractInfo(),
+        mail: mail.status(),
+      });
+    }
+
+    if (pathname === "/api/contract") {
+      if (req.method !== "GET") return send(res, 405, { error: "método no permitido" });
+      return send(res, 200, { ok: true, ...contractInfo() });
+    }
+
+    if (pathname === "/api/email/test") {
+      if (req.method !== "POST") return send(res, 405, { error: "método no permitido" });
+      try {
+        const db = await accountStore();
+        const found = await currentUser(req, db);
+        if (!found) return send(res, 401, { error: "sin sesión" });
+        if (found.user.role !== "admin") return send(res, 403, { error: "solo administración" });
+        const result = await notify({
+          to: adminAccount,
+          subject: "Prueba de correo de Monopolygon",
+          text: `Este es un correo de prueba enviado desde Monopolygon a ${adminAccount}.`,
+        });
+        if (!result.delivered) return send(res, 503, { error: result.reason });
+        return send(res, 200, { ok: true, ...result });
+      } catch (error) {
+        return send(res, 502, { error: `no se pudo enviar el correo: ${error.message}` });
+      }
     }
 
     if (pathname === "/api/auth/register") {
@@ -336,13 +436,27 @@ export function createServer({
           name: check.value.name,
           salt,
           hash: hashPassword(check.value.password, salt),
-          role: roleFor(check.value.email),
+          role: roleFor(check.value.email, adminAccount),
           createdAt: Date.now(),
         };
         await db.createUser(user);
         const session = startSession(res, randomBytes(32).toString("hex"), user.email);
         await db.createSession(session);
-        return send(res, 201, { user: publicUser(user) });
+        const [welcome] = await Promise.all([
+          notifySoon({
+            to: user.email,
+            subject: "Bienvenido a Monopolygon",
+            text: `Hola ${user.name}:\n\nTu cuenta de Monopolygon ya está activa. Entra en ${req.headers.host || "el juego"} para minar $MPOLY en los seis mundos.\n\nEl 80% de cada minado es para ti y el 20% va a la caja de administración.`,
+          }),
+          user.email !== adminAccount
+            ? notifySoon({
+                to: adminAccount,
+                subject: `Nueva cuenta en Monopolygon: ${user.name}`,
+                text: `Se registró ${user.name} con el correo ${user.email}.`,
+              })
+            : Promise.resolve(null),
+        ]);
+        return send(res, 201, { user: publicUser(user), mail: welcome });
       } catch {
         return send(res, 500, { error: "no se pudo crear la cuenta" });
       }
@@ -398,6 +512,11 @@ export function createServer({
       }
     }
 
+    if (pathname === "/api/mining/config") {
+      if (req.method !== "GET") return send(res, 405, { error: "método no permitido" });
+      return send(res, 200, { ok: true, ...miningService.config() });
+    }
+
     if (pathname === "/api/mining/mine") {
       if (req.method !== "POST") return send(res, 405, { error: "método no permitido" });
       const parsed = await readJson(req);
@@ -445,9 +564,106 @@ export function createServer({
         const found = await currentUser(req, db);
         if (!found) return send(res, 401, { error: "sin sesión" });
         const wallet = (await db.getWallet(found.user.email)) || emptyWallet(found.user.email);
-        return send(res, 200, { ...wallet, nextMineAt: (wallet.lastMine || 0) + COOLDOWN_MS });
+        return send(res, 200, {
+          ...wallet,
+          claimable: claimableMpg(wallet),
+          nextMineAt: (wallet.lastMine || 0) + COOLDOWN_MS,
+        });
       } catch {
         return send(res, 500, { error: "no se pudo leer la billetera" });
+      }
+    }
+
+    if (pathname === "/api/mining/voucher") {
+      if (req.method !== "POST") return send(res, 405, { error: "método no permitido" });
+      if (!miningService.status().configured) {
+        return send(res, 503, { error: "la minería on-chain no está configurada" });
+      }
+      const ip = req.socket.remoteAddress || "desconocida";
+      if (rateLimited(ip)) return send(res, 429, { error: "demasiadas peticiones" });
+      const parsed = await readJson(req);
+      if (parsed.tooLarge) return send(res, 413, { error: "cuerpo demasiado grande" });
+      if (parsed.invalid) return send(res, 400, { error: "JSON inválido" });
+      const user = typeof parsed.body?.user === "string" ? parsed.body.user.trim() : "";
+      if (!CONTRACT_ADDRESS_RE.test(user)) return send(res, 400, { error: "wallet inválida" });
+      try {
+        const db = await accountStore();
+        const found = await currentUser(req, db);
+        if (!found) return send(res, 401, { error: "sin sesión" });
+        const wallet = (await db.getWallet(found.user.email)) || emptyWallet(found.user.email);
+        const now = Date.now();
+        if (wallet.pendingVoucher) {
+          const expires = Number(wallet.pendingVoucher.deadline || 0) * 1000;
+          if (expires > now) {
+            return send(res, 200, { ok: true, reused: true, ...wallet.pendingVoucher });
+          }
+          // El vale caducó. Las unidades ya quedaron reservadas en `claimed`
+          // para que no se puedan firmar dos vales por el mismo minado.
+          wallet.pendingVoucher = null;
+        }
+        const available = claimableMpg(wallet);
+        if (available <= 0) {
+          return send(res, 400, { error: "no hay mpg pendientes de cobro" });
+        }
+        const peerId =
+          typeof parsed.body?.peerId === "string" && parsed.body.peerId.trim()
+            ? parsed.body.peerId.trim().slice(0, 64)
+            : found.user.email;
+        const nonce =
+          typeof parsed.body?.nonce === "string" && parsed.body.nonce.trim()
+            ? parsed.body.nonce.trim().slice(0, 64)
+            : `${now}-${randomBytes(8).toString("hex")}`;
+        const reportHash = reportHashFor(peerId, nonce);
+        const voucher = miningService.createVoucher({
+          user,
+          reportHash,
+          units: { relay: available, store: 0, uptime: 0, call: 0, reputation: 0 },
+        });
+        wallet.claimed = (wallet.claimed || 0) + available;
+        wallet.pendingVoucher = { ...voucher, createdAt: now, peerId, nonce };
+        await db.saveWallet(wallet);
+        return send(res, 200, { ok: true, reused: false, ...wallet.pendingVoucher });
+      } catch (error) {
+        return send(res, 400, { error: error?.message || "no se pudo firmar el vale" });
+      }
+    }
+
+    if (pathname === "/api/mining/confirm") {
+      if (req.method !== "POST") return send(res, 405, { error: "método no permitido" });
+      const parsed = await readJson(req);
+      if (parsed.tooLarge) return send(res, 413, { error: "cuerpo demasiado grande" });
+      if (parsed.invalid) return send(res, 400, { error: "JSON inválido" });
+      const reportHash = typeof parsed.body?.reportHash === "string" ? parsed.body.reportHash.trim() : "";
+      const txHash = typeof parsed.body?.txHash === "string" ? parsed.body.txHash.trim() : "";
+      if (!/^0x[0-9a-fA-F]{64}$/.test(reportHash) || !/^0x[0-9a-fA-F]{64}$/.test(txHash)) {
+        return send(res, 400, { error: "reportHash o txHash inválidos" });
+      }
+      try {
+        const db = await accountStore();
+        const found = await currentUser(req, db);
+        if (!found) return send(res, 401, { error: "sin sesión" });
+        const wallet = (await db.getWallet(found.user.email)) || emptyWallet(found.user.email);
+        const pending = wallet.pendingVoucher;
+        if (!pending || pending.reportHash !== reportHash) {
+          return send(res, 409, { error: "no hay un vale pendiente con ese reportHash" });
+        }
+        if (Number(pending.deadline || 0) * 1000 < Date.now()) {
+          wallet.pendingVoucher = null;
+          await db.saveWallet(wallet);
+          return send(res, 409, { error: "el vale caducó; las unidades quedaron reservadas" });
+        }
+        wallet.lastClaimTx = txHash;
+        wallet.lastClaimAt = Date.now();
+        wallet.pendingVoucher = null;
+        await db.saveWallet(wallet);
+        return send(res, 200, {
+          ok: true,
+          claimed: wallet.claimed,
+          balance: wallet.balance,
+          claimable: claimableMpg(wallet),
+        });
+      } catch {
+        return send(res, 500, { error: "no se pudo confirmar el cobro" });
       }
     }
 
@@ -478,7 +694,13 @@ export function createServer({
           }),
           { mined: 0, fee: 0, balance: 0 }
         );
-        return send(res, 200, { users: rows, totals, adminEmail });
+        return send(res, 200, {
+          users: rows,
+          totals,
+          adminEmail: adminAccount,
+          contract: contractInfo(),
+          mail: mail.status(),
+        });
       } catch {
         return send(res, 500, { error: "no se pudo leer la administración" });
       }
@@ -540,6 +762,7 @@ const isMain =
   process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 
 if (isMain) {
+  loadEnv();
   const port = Number(process.env.PORT || 3000);
   createServer().listen(port, () => {
     console.log(`Monopolygon en http://localhost:${port}`);

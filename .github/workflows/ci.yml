@@ -19,6 +19,10 @@ jobs:
         run: npm run test:sim
       - name: Pruebas del servidor y la API
         run: npm run test:server
+      - name: Pruebas de cuentas y minado
+        run: npm run test:auth && npm run test:mineria && npm run test:mail
+      - name: Pruebas del contrato
+        run: npm run test:contract && npm run test:mining && npm run test:deploy
       - name: Pruebas de interfaz (jsdom)
         run: npm run test:ui
       - name: Pruebas de integración (interfaz + API)
