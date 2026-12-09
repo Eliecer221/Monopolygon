@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Administración — Monopolygon</title>
+  <link rel="stylesheet" href="css/cuenta.css">
+</head>
+<body>
+  <header class="top">
+    <a class="back" href="hub.html" aria-label="Volver al hub">←</a>
+    <div>
+      <h1>Administración</h1>
+      <p id="modo">Comprobando permisos…</p>
+    </div>
+  </header>
+
+  <main>
+    <section id="gate" class="card" hidden>
+      <h2>Solo administración</h2>
+      <p>Este panel es para la cuenta <strong id="gate-email">eliecerdepablos@gmail.com</strong>.
+        Entra con ese correo para ver usuarios, minado y la caja del 20%.</p>
+      <div class="actions">
+        <a class="solid" href="cuenta.html">Entrar con mi correo</a>
+        <a href="hub.html">Volver al hub</a>
+      </div>
+    </section>
+
+    <section id="panel" hidden>
+      <div class="card">
+        <div class="stats">
+          <div class="stat"><small>Usuarios</small><strong id="stat-users">0</strong></div>
+          <div class="stat"><small>Minado total</small><strong id="stat-mined">0</strong></div>
+          <div class="stat"><small>Caja admin (20%)</small><strong id="stat-fee">0</strong></div>
+          <div class="stat"><small>Saldo en circulación</small><strong id="stat-balance">0</strong></div>
+        </div>
+        <div class="actions">
+          <a href="#" id="refresh">Actualizar</a>
+          <a href="mineria.html">Ir a minar</a>
+        </div>
+        <p id="msg" class="msg" role="status" aria-live="polite"></p>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <h2>Cuentas registradas</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Saldo</th><th>Minado</th><th>Caja</th></tr>
+            </thead>
+            <tbody id="users"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="js/page-admin.js"></script>
+</body>
+</html>

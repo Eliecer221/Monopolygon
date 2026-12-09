@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Minado $MPOLY — Monopolygon</title>
+  <link rel="stylesheet" href="css/cuenta.css">
+</head>
+<body>
+  <header class="top">
+    <a class="back" href="hub.html" aria-label="Volver al hub">←</a>
+    <div>
+      <h1>Minado ⛏️</h1>
+      <p id="modo">Comprobando la sesión…</p>
+    </div>
+  </header>
+
+  <main>
+    <section id="guest" class="card" hidden>
+      <h2>Necesitas una cuenta</h2>
+      <p>Regístrate con tu correo electrónico para minar $MPOLY en los seis mundos.</p>
+      <div class="actions">
+        <a class="solid" href="cuenta.html">Registrarme con correo</a>
+        <a href="hub.html">Volver al hub</a>
+      </div>
+    </section>
+
+    <section id="board" hidden>
+      <div class="card">
+        <div class="stats">
+          <div class="stat"><small>Tu saldo</small><strong id="stat-balance">0</strong></div>
+          <div class="stat"><small>Minado total</small><strong id="stat-mined">0</strong></div>
+          <div class="stat"><small>Caja admin (20%)</small><strong id="stat-fee">0</strong></div>
+        </div>
+        <p id="msg" class="msg" role="status" aria-live="polite"></p>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <h2>Mundos disponibles</h2>
+        <div class="worlds" id="worlds"></div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <h2>Últimos minados</h2>
+        <div class="ledger" id="ledger"><div><span>Sin minados todavía</span><strong>—</strong></div></div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="js/page-mineria.js"></script>
+</body>
+</html>

@@ -21,6 +21,9 @@ de mesa.
 - **Tratos** entre jugadores: intercambio de propiedades y efectivo con previsualización.
 - **Guardado local** de la partida en el navegador.
 - **Clasificación global** de mejores partidas, guardada en MongoDB Atlas.
+- **Registro con correo electrónico**: cada jugador crea su cuenta y mantiene su saldo $MPOLY.
+- **Minado ⛏️** en los 6 mundos: cada minado reparte 80% al jugador y 20% a la caja de administración.
+- **Panel de administración** para `eliecerdepablos@gmail.com`: usuarios, minado total y caja del 20%.
 - Interfaz responsive con animaciones, registro de eventos y detalles de cada propiedad.
 
 ## 🚀 Cómo jugar
@@ -52,6 +55,38 @@ python3 -m http.server 8000
 Luego abre <http://localhost:8000> en el navegador.
 
 ## 🔌 API
+
+| Ruta | Método | Qué hace |
+|---|---|---|
+| `/api/auth/status` | GET | Indica si hay servidor de cuentas y cuál es el correo de administración |
+| `/api/auth/register` | POST | Crea la cuenta con `{ email, name, password }` y abre sesión |
+| `/api/auth/login` | POST | Entra con `{ email, password }` |
+| `/api/auth/logout` | POST | Cierra la sesión |
+| `/api/auth/me` | GET | Devuelve la cuenta de la sesión |
+| `/api/mining/mine` | POST | Mina en un mundo: `{ worldId }` |
+| `/api/mining/me` | GET | Saldo, minado, caja aportada e historial |
+| `/api/admin/summary` | GET | Usuarios y totales (solo la cuenta de administración) |
+| `/api/leaderboard` | GET | Mejores partidas |
+| `/api/scores` | POST | Guarda una puntuación |
+| `/health` | GET | Salud del servicio |
+
+La cuenta **eliecerdepablos@gmail.com** recibe el rol `admin` al registrarse: es la única
+que puede abrir el panel de administración. En GitHub Pages no hay servidor, así que las
+cuentas y el minado se guardan en el navegador (modo local); con `npm start` viven en la
+API y en MongoDB.
+
+### Contrato de $MPOLY
+
+`contracts/Monopolygon.sol` es el token ERC-20 del juego (sin dependencias externas):
+
+- Minado por mundo con el mismo multiplicador que la web (x2.8 a x4.0 sobre 10 mpg).
+- 20% de cada minado a la caja de administración (`adminBox`) y 80% al jugador.
+- Enfriamiento de 60 segundos, tope de 21.000.000 MPOLY y pausa de emergencia.
+
+Se verifica compilando con `npm run test:contract` (solc 0.8.26) y se despliega en Polygon
+con cualquier herramienta de tu elección pasando el suministro inicial al constructor.
+
+
 
 | Ruta | Método | Qué hace |
 | --- | --- | --- |

@@ -21,6 +21,13 @@ dependencias de ejecución.
   el resto de secciones, de modo que todo el juego vive bajo un solo enlace.
   `duelos.html`, `historia.html`, `arena.html` y `clasico.html` son las vistas; el juego de
   mesa es el que cargan `test/ui.mjs` e `test/integration.mjs`.
+- `cuenta.html`, `mineria.html` y `admin.html` usan `js/cuenta.js`: hablan con la API
+  cuando hay servidor y caen a `localStorage` en GitHub Pages.
+- `js/mundos.js` define los 6 mundos y las reglas de minado; lo importan el navegador y
+  `server/server.mjs`, así la recompensa y el 20% de la caja no se pueden desincronizar.
+- `contracts/Monopolygon.sol` es el token ERC-20 con el mismo minado; se verifica con
+  `npm run test:contract` (solc 0.8.26 como devDependency).
+- La cuenta `eliecerdepablos@gmail.com` es la única con rol `admin`.
 - `server/server.mjs` — servidor HTTP y API de clasificación. `createServer()`
   acepta un `store` inyectable para las pruebas; sin `MONGODB_URI` responde 503.
 
