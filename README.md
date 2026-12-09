@@ -1,7 +1,9 @@
 # 🎩 Monopoly TAK TAK
 
 Clon del clásico juego de mesa para el navegador, con temática **TAK TAK**.
-Sin dependencias, sin instalación y sin conexión: abre `index.html` y juega.
+Sin dependencias, sin instalación y sin conexión: abre `clasico.html` y juega.
+
+La portada (`index.html`) es la vista de colección y duelo de cartas NFT de Monopolygon.
 
 ![estado](https://img.shields.io/badge/estado-jugable-35d07f)
 
@@ -100,7 +102,8 @@ comprueba que se guarda y se muestra en el modal del ganador.
 ## 🗂️ Estructura
 
 ```
-index.html         Interfaz
+index.html         Portada Monopolygon (cartas NFT)
+clasico.html       Juego de mesa
 css/styles.css     Estilos
 js/data.js         Tablero, grupos, precios y alquileres
 js/cards.js        Cartas de Suerte y Arca Común

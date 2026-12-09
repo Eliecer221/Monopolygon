@@ -37,7 +37,7 @@ await new Promise((r) => server.listen(0, r));
 const port = server.address().port;
 
 // La interfaz debe creer que se sirve por HTTP y saber dónde está la API.
-const dom = new JSDOM(fs.readFileSync(new URL("../index.html", import.meta.url), "utf8"), {
+const dom = new JSDOM(fs.readFileSync(new URL("../clasico.html", import.meta.url), "utf8"), {
   runScripts: "outside-only",
   pretendToBeVisual: true,
   url: `http://127.0.0.1:${port}/`,

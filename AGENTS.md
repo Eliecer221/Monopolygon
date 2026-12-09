@@ -17,6 +17,8 @@ dependencias de ejecución.
 - `js/api.js` — cliente de la clasificación global. `apiEnabled()` decide si hay
   backend (variable `TAKTAK_API_BASE` o protocolo HTTP).
 - `js/main.js` — configuración, guardado/carga y arranque.
+- `index.html` es la portada de cartas NFT; el juego de mesa está en
+  `clasico.html` y es el que cargan `test/ui.mjs` e `test/integration.mjs`.
 - `server/server.mjs` — servidor HTTP y API de clasificación. `createServer()`
   acepta un `store` inyectable para las pruebas; sin `MONGODB_URI` responde 503.
 

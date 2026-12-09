@@ -6,7 +6,7 @@
 import { JSDOM } from "jsdom";
 import fs from "node:fs";
 
-const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const html = fs.readFileSync(new URL("../clasico.html", import.meta.url), "utf8");
 const dom = new JSDOM(html, { runScripts: "outside-only", pretendToBeVisual: true });
 const { window } = dom;
 

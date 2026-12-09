@@ -108,10 +108,13 @@ function main() {
       assert(res.body.scores[0].netWorth === 2400, "el patrimonio guardado es incorrecto");
       assert(!("_id" in res.body.scores[0]), "se filtró el _id interno");
 
-      // El juego se sirve por HTTP
+      // La portada sirve la página nueva; el juego clásico vive en clasico.html
       res = await request(base, "/");
       assert(res.status === 200, "no se sirve index.html");
-      assert(String(res.body).includes("MONOPOLY"), "index.html servido no es el juego");
+      assert(String(res.body).includes("Monopolygon"), "index.html servido no es la portada nueva");
+      res = await request(base, "/clasico.html");
+      assert(res.status === 200, "no se sirve clasico.html");
+      assert(String(res.body).includes("MONOPOLY"), "clasico.html servido no es el juego");
 
       // Rutas y archivos sensibles: nada fuera del proyecto ni archivos ocultos.
       // Las rutas con "../" sin codificar las normaliza el propio servidor
