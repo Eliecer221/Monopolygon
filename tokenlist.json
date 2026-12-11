@@ -9,7 +9,7 @@
       "name": "monopolygon",
       "symbol": "mpoly",
       "decimals": 18,
-      "logoURI": "https://monopoly-tak-tak-prod.onrender.com/images/mpoly-logo.svg",
+      "logoURI": "https://cdn.jsdelivr.net/gh/Eliecer221/Monopolygon@main/images/mpoly-logo.svg",
       "tags": ["game", "mining"]
     }
   ]
