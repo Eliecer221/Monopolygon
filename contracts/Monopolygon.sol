@@ -32,6 +32,7 @@ contract Monopolygon {
     event AdminChanged(address indexed previousAdmin, address indexed newAdmin);
     event WorldUpdated(uint8 indexed worldId, uint256 multiplierBps);
     event AdminBoxWithdrawn(address indexed admin, uint256 amount);
+    event Paused(bool paused);
 
     modifier onlyAdmin() {
         require(msg.sender == admin, "solo administracion");
@@ -77,7 +78,7 @@ contract Monopolygon {
         require(block.timestamp >= lastMine[msg.sender] + COOLDOWN, "taladro enfriando");
 
         uint256 gross = (BASE_REWARD * multiplier) / 1_000;
-        fee = (gross * FEE_BPS) / BPS;
+        fee = (BASE_REWARD * multiplier * FEE_BPS) / (1_000 * BPS);
         net = gross - fee;
         require(totalSupply + gross <= MAX_SUPPLY, "tope alcanzado");
 
@@ -102,6 +103,7 @@ contract Monopolygon {
 
     function setPaused(bool value) external onlyAdmin {
         paused = value;
+        emit Paused(value);
     }
 
     /// @notice Retira la caja del 20% que ya se acuñó a favor del administrador.
@@ -113,6 +115,7 @@ contract Monopolygon {
     }
 
     function _transfer(address from, address to, uint256 value) internal {
+        require(from != address(0), "origen invalido");
         require(to != address(0), "destino invalido");
         uint256 balance = balanceOf[from];
         require(balance >= value, "saldo insuficiente");
@@ -125,6 +128,7 @@ contract Monopolygon {
 
     function _mint(address to, uint256 value) internal {
         require(to != address(0), "destino invalido");
+        require(totalSupply + value <= MAX_SUPPLY, "tope alcanzado");
         totalSupply += value;
         unchecked {
             balanceOf[to] += value;

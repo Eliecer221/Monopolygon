@@ -3,7 +3,7 @@ node_modules/
 *.log
 .agent_tmp/
 
-# Secretos: la cadena de conexión de MongoDB nunca entra al repositorio.
+# Secretos: la cadena de conexión de la base de datos nunca entra al repositorio.
 .env
 .env.*
 !.env.example
