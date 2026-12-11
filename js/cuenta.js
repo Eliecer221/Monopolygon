@@ -25,6 +25,31 @@ export async function mode() {
   return backendKind;
 }
 
+// Estado del contrato $MPOLY. Sin servidor devuelve el modo local para que la
+// interfaz siga funcionando con las cuentas guardadas en el navegador.
+export async function contractInfo() {
+  try {
+    const res = await fetch("/api/contract", { headers: { Accept: "application/json" } });
+    if (res.ok) {
+      const data = await res.json();
+      if (data?.ok) return data;
+    }
+  } catch {
+    /* sin servidor: se usa el resumen local */
+  }
+  return {
+    ok: true,
+    configured: false,
+    address: null,
+    chainId: null,
+    network: null,
+    explorer: null,
+    symbol: "MPOLY",
+    decimals: 18,
+    adminEmail: ADMIN_EMAIL,
+  };
+}
+
 function localMode() {
   return backendKind === "local";
 }
@@ -265,6 +290,36 @@ export async function mine(worldId) {
 
 // ---------- administración ----------
 
+export async function miningConfig() {
+  try {
+    const data = await api("/api/mining/config");
+    return data?.ok ? data : { configured: false };
+  } catch {
+    return { configured: false };
+  }
+}
+
+export async function requestVoucher({ user, peerId, nonce }) {
+  if ((await mode()) !== "server") throw new Error("el cobro on-chain necesita el servidor");
+  return api("/api/mining/voucher", {
+    method: "POST",
+    body: JSON.stringify({ user, peerId, nonce }),
+  });
+}
+
+export async function confirmClaim({ reportHash, txHash }) {
+  if ((await mode()) !== "server") throw new Error("el cobro on-chain necesita el servidor");
+  return api("/api/mining/confirm", {
+    method: "POST",
+    body: JSON.stringify({ reportHash, txHash }),
+  });
+}
+
+export async function sendTestEmail() {
+  if ((await mode()) !== "server") throw new Error("el correo necesita el servidor");
+  return api("/api/email/test", { method: "POST" });
+}
+
 export async function adminSummary() {
   if ((await mode()) === "server") {
     return api("/api/admin/summary");
@@ -293,5 +348,11 @@ export async function adminSummary() {
     }),
     { mined: 0, fee: 0, balance: 0 }
   );
-  return { users: rows, totals, adminEmail: ADMIN_EMAIL };
+  return {
+    users: rows,
+    totals,
+    adminEmail: ADMIN_EMAIL,
+    contract: await contractInfo(),
+    mail: { enabled: false, from: null, host: null },
+  };
 }
