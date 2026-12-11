@@ -60,7 +60,7 @@ async function refresh() {
   el("modo").textContent =
     kind === "server"
       ? "Cuentas guardadas en el servidor"
-      : "Cuentas guardadas en este navegador (sin servidor)";
+      : "Cuentas locales de prueba: no cuentan para el ranking ni para $MPOLY";
   const user = await currentUser();
   if (user) {
     await showSession(user);

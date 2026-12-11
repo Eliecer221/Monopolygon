@@ -25,6 +25,26 @@ const POSTS_PER_MINUTE = 10;
 const SESSION_MS = 7 * 24 * 60 * 60 * 1000;
 const MAX_BODY = 4096;
 
+const CLEAN_ROUTES = new Map([
+  ["/mineria", "mineria.html"],
+  ["/cuenta", "cuenta.html"],
+  ["/admin", "admin.html"],
+  ["/historia", "historia.html"],
+  ["/duelos", "duelos.html"],
+  ["/clasico", "clasico.html"],
+  ["/arena", "arena.html"],
+  ["/hub", "hub.html"],
+]);
+
+const DEFAULT_ALLOWED_ORIGINS = [
+  "https://monopoly-tak-tak.onrender.com",
+  "https://eliecer221.github.io",
+  "http://localhost:3000",
+  "http://127.0.0.1:3000",
+  "http://localhost:8000",
+  "http://127.0.0.1:8000",
+];
+
 const MIME = {
   ".html": "text/html; charset=utf-8",
   ".css": "text/css; charset=utf-8",
@@ -91,8 +111,14 @@ function passwordMatches(password, user) {
   return candidate.length === stored.length && timingSafeEqual(candidate, stored);
 }
 
-function roleFor(email) {
-  return email === ADMIN_EMAIL ? "admin" : "player";
+function safeEqual(a, b) {
+  const left = Buffer.from(String(a));
+  const right = Buffer.from(String(b));
+  return left.length === right.length && timingSafeEqual(left, right);
+}
+
+function roleFor(email, admin = ADMIN_EMAIL) {
+  return email === admin ? "admin" : "player";
 }
 
 function publicUser(user) {
@@ -194,16 +220,15 @@ function send(res, status, payload, headers = {}) {
   res.writeHead(status, {
     "Content-Type": "application/json; charset=utf-8",
     "Content-Length": Buffer.byteLength(body),
-    "Access-Control-Allow-Origin": "*",
-    "Access-Control-Allow-Headers": "Content-Type",
-    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     ...headers,
   });
   res.end(body);
 }
 
 async function serveStatic(res, urlPath) {
-  const rel = urlPath === "/" ? "index.html" : decodeURIComponent(urlPath).replace(/^\/+/, "");
+  const cleanPath = urlPath.length > 1 ? urlPath.replace(/\/+$/, "") : urlPath;
+  const cleanFile = CLEAN_ROUTES.get(cleanPath);
+  const rel = cleanFile || (urlPath === "/" ? "index.html" : decodeURIComponent(urlPath).replace(/^\/+/, ""));
   const target = path.resolve(ROOT, rel);
   const segments = path.relative(ROOT, target).split(path.sep);
   // Bloquea salir del proyecto (../) y sirve solo archivos no ocultos:
@@ -242,6 +267,9 @@ export function createServer({
   dbName = process.env.MONGODB_DB || "monopoly_taktak",
   store = null,
   adminEmail = process.env.ADMIN_EMAIL || ADMIN_EMAIL,
+  adminToken = process.env.ADMIN_TOKEN || "",
+  allowedOrigins = (process.env.ALLOWED_ORIGINS || "").split(",").map((s) => s.trim()).filter(Boolean),
+  requireMongo = process.env.REQUIRE_MONGO === "true",
   backend = null,
   rateLimit = POSTS_PER_MINUTE,
 } = {}) {
@@ -249,6 +277,14 @@ export function createServer({
   let scores = store;
   let accounts = backend;
   const hits = new Map();
+  const origins = allowedOrigins.length ? allowedOrigins : DEFAULT_ALLOWED_ORIGINS;
+
+  if (requireMongo && !uri) {
+    throw new Error("MONGODB_URI es obligatorio cuando REQUIRE_MONGO=true");
+  }
+  if (!uri && process.env.NODE_ENV === "production") {
+    console.warn("Sin MONGODB_URI: cuentas y minado viven en memoria y se pierden al reiniciar.");
+  }
 
   async function collection() {
     if (scores) return scores;
@@ -304,12 +340,36 @@ export function createServer({
 
   const server = http.createServer(async (req, res) => {
     const { pathname, searchParams } = new URL(req.url, "http://localhost");
+    const origin = req.headers.origin || "";
+    const allowOrigin = origins.includes(origin) ? origin : "";
+    if (allowOrigin) {
+      res.setHeader("Access-Control-Allow-Origin", allowOrigin);
+      res.setHeader("Vary", "Origin");
+    }
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Referrer-Policy", "no-referrer");
+    res.setHeader("X-Frame-Options", "SAMEORIGIN");
 
-    if (req.method === "OPTIONS") return send(res, 204, {});
+    if (req.method === "OPTIONS") {
+      if (allowOrigin) {
+        res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+        res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+        res.setHeader("Access-Control-Max-Age", "600");
+      }
+      res.writeHead(204);
+      res.end();
+      return;
+    }
 
     // Render usa esta ruta para saber si la instancia está viva.
     if (pathname === "/health") {
-      return send(res, 200, { ok: true, leaderboard: Boolean(uri || store) });
+      const backendKind = accounts?.kind || (uri ? "mongo" : "memory");
+      return send(res, 200, {
+        ok: true,
+        backend: backendKind,
+        persistent: backendKind === "mongo",
+        leaderboard: Boolean(uri || store),
+      });
     }
 
     if (pathname === "/api/auth/status") {
@@ -326,6 +386,12 @@ export function createServer({
       if (parsed.invalid) return send(res, 400, { error: "JSON inválido" });
       const check = validateAccount(parsed.body);
       if (check.error) return send(res, 400, { error: check.error });
+      if (check.value.email === adminEmail) {
+        if (!adminToken) return send(res, 403, { error: "registro de administración deshabilitado" });
+        if (!safeEqual(parsed.body?.adminToken || "", adminToken)) {
+          return send(res, 403, { error: "token de administración inválido" });
+        }
+      }
       try {
         const db = await accountStore();
         const existing = await db.getUser(check.value.email);
@@ -336,7 +402,7 @@ export function createServer({
           name: check.value.name,
           salt,
           hash: hashPassword(check.value.password, salt),
-          role: roleFor(check.value.email),
+          role: roleFor(check.value.email, adminEmail),
           createdAt: Date.now(),
         };
         await db.createUser(user);
