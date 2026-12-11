@@ -49,8 +49,45 @@
   </div>
 
   <script>
+    const app = document.getElementById('app');
     const list = document.getElementById('menu-list');
     const toggle = document.getElementById('menu-toggle');
+
+    const SECTIONS = {
+      hub: 'hub.html',
+      duelos: 'duelos.html',
+      historia: 'historia.html',
+      arena: 'arena.html',
+      clasico: 'clasico.html',
+      mineria: 'mineria.html',
+      cuenta: 'cuenta.html',
+      admin: 'admin.html'
+    };
+    const SECTION_BY_FILE = Object.fromEntries(
+      Object.entries(SECTIONS).map(([key, file]) => [file, key])
+    );
+
+    function hashSection() {
+      return location.hash.replace(/^#\/?/, '').toLowerCase();
+    }
+
+    // Enlaces profundos: /#mineria abre el minado aunque la aplicación viva en un iframe.
+    function openFromHash() {
+      const file = SECTIONS[hashSection()];
+      if (file && !app.src.endsWith(file)) app.src = file;
+    }
+
+    app.addEventListener('load', () => {
+      try {
+        const file = new URL(app.contentWindow.location.href).pathname.split('/').pop() || 'hub.html';
+        const key = SECTION_BY_FILE[file];
+        if (key) history.replaceState(null, '', `#${key}`);
+      } catch {
+        /* el iframe aún no está disponible */
+      }
+    });
+
+    window.addEventListener('hashchange', openFromHash);
 
     function setOpen(open) {
       list.classList.toggle('open', open);
@@ -65,6 +102,8 @@
     document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape') setOpen(false);
     });
+
+    openFromHash();
   </script>
 </body>
 </html>
