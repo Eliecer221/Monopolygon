@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Seguridad del contrato — Monopolygon</title>
+  <link rel="stylesheet" href="css/cuenta.css">
+  <style>
+    .wrap { max-width: 760px; margin: 0 auto; padding: 20px 18px 48px; display: grid; gap: 16px; }
+    .wrap h1 { margin: 0 0 8px; font-size: 24px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; word-break: break-all; font-size: 13px; }
+    .danger { border-color: #fca5a5; background: #fef2f2; }
+    .danger h2 { color: var(--bad); }
+    .ok { color: var(--good); }
+    .bad { color: var(--bad); }
+    .warn { color: #b45309; }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <a class="back" href="admin.html" aria-label="Volver a administración">←</a>
+    <div>
+      <h1>Seguridad del contrato</h1>
+      <p>Cambia el firmante de los vales y pausa el contrato si hace falta.</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="card danger">
+      <h2>Acción urgente</h2>
+      <p>El firmante anterior de los vales quedó expuesto. Pausa el contrato, cambia el
+        firmante al nuevo oráculo y vuelve a activarlo. Solo el owner puede hacerlo.</p>
+      <div class="rows">
+        <div class="row"><span>Contrato</span><strong id="contract-address" class="mono">0xE8B50Fd0167A405F80964E6f934Ce7cd38a04D7C</strong></div>
+        <div class="row"><span>Owner actual</span><strong id="owner" class="mono">—</strong></div>
+        <div class="row"><span>Firmante actual</span><strong id="signer" class="mono">—</strong></div>
+        <div class="row"><span>Pausado</span><strong id="paused">—</strong></div>
+        <div class="row"><span>Tope anual actual</span><strong id="annual-cap">—</strong></div>
+        <div class="row"><span>Nuevo firmante</span><strong id="new-signer" class="mono">0xcE38e9122196B05AA77f6b731786033749dF52b9</strong></div>
+        <div class="row"><span>Tu wallet</span><strong id="account" class="mono">—</strong></div>
+      </div>
+      <div class="actions">
+        <button class="primary" id="connect" type="button">Conectar MetaMask</button>
+        <button class="primary" id="pause" type="button" disabled>1. Pausar contrato</button>
+        <button class="primary" id="rotate" type="button" disabled>2. Cambiar firmante</button>
+        <button class="primary" id="unpause" type="button" disabled>3. Reanudar contrato</button>
+      </div>
+      <div class="actions">
+        <input id="annual-cap-input" type="number" min="1" step="1" placeholder="100000" style="max-width:220px">
+        <button class="primary" id="set-cap" type="button" disabled>Cambiar tope anual</button>
+      </div>
+      <p id="status" class="msg" role="status" aria-live="polite"></p>
+      <p class="hint">Bajar el tope anual alarga el fondo. No recupera tokens ya pagados.</p>
+    </section>
+
+    <section class="card">
+      <h2>Qué hace cada botón</h2>
+      <ol>
+        <li><strong>Pausar</strong>: detiene los cobros mientras cambias el firmante.</li>
+        <li><strong>Cambiar firmante</strong>: llama a <span class="mono">setReportSigner(nuevo firmante)</span>.</li>
+        <li><strong>Reanudar</strong>: vuelve a permitir cobros con el firmante nuevo.</li>
+      </ol>
+      <p class="hint">El servidor ya tiene la clave nueva en <span class="mono">.env</span> y en
+        <span class="mono">~/.monopolygon/oracle.key</span>.</p>
+    </section>
+  </main>
+
+  <script>
+    let CONTRACT = "0xE8B50Fd0167A405F80964E6f934Ce7cd38a04D7C";
+    let NEW_SIGNER = "0xcE38e9122196B05AA77f6b731786033749dF52b9";
+    const CHAIN_ID = "0x89";
+    const ABI = [
+      "function owner() view returns (address)",
+      "function reportSigner() view returns (address)",
+      "function paused() view returns (bool)",
+      "function annualMintCap() view returns (uint256)",
+      "function setPaused(bool)",
+      "function setReportSigner(address)",
+      "function setAnnualMintCap(uint256)"
+    ];
+
+    const el = (id) => document.getElementById(id);
+    let account = null;
+    let ethersLib = null;
+    let contract = null;
+    let owner = null;
+
+    function injectedWallet() {
+      try {
+        return window.ethereum || window.top?.ethereum || window.parent?.ethereum || null;
+      } catch {
+        return window.ethereum || null;
+      }
+    }
+
+    function say(text, kind = "") {
+      el("status").textContent = text;
+      el("status").className = `msg ${kind}`;
+    }
+
+    async function loadEthers() {
+      if (globalThis.ethers) return globalThis.ethers;
+      await new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = "https://cdn.jsdelivr.net/npm/ethers@6.17.0/dist/ethers.umd.min.js";
+        script.onload = resolve;
+        script.onerror = () => reject(new Error("no se pudo cargar ethers"));
+        document.head.append(script);
+      });
+      return globalThis.ethers;
+    }
+
+    async function ensurePolygon() {
+      const current = await injectedWallet().request({ method: "eth_chainId" });
+      if (String(current).toLowerCase() === CHAIN_ID) return;
+      try {
+        await injectedWallet().request({
+          method: "wallet_switchEthereumChain",
+          params: [{ chainId: CHAIN_ID }]
+        });
+      } catch (error) {
+        throw new Error("Cambia a Polygon mainnet en MetaMask.");
+      }
+    }
+
+    async function loadContract() {
+      let address = CONTRACT;
+      let serverConfigured = false;
+      try {
+        const res = await fetch("/api/mining/config");
+        const data = await res.json();
+        if (data?.configured && data.contract) {
+          address = data.contract;
+          serverConfigured = true;
+        }
+        if (data?.reportSigner) NEW_SIGNER = data.reportSigner;
+      } catch {
+        /* sin servidor: se usa el fallback */
+      }
+      if (!serverConfigured) {
+        const stored = localStorage.getItem("monopolygon.miningContract");
+        if (stored && /^0x[0-9a-fA-F]{40}$/.test(stored)) address = stored;
+      }
+      CONTRACT = address;
+      el("contract-address").textContent = address;
+      el("new-signer").textContent = NEW_SIGNER;
+    }
+
+    async function refresh() {
+      if (!contract) return;
+      const [ownerAddress, signer, paused, cap] = await Promise.all([
+        contract.owner(),
+        contract.reportSigner(),
+        contract.paused(),
+        contract.annualMintCap()
+      ]);
+      owner = ownerAddress;
+      el("owner").textContent = ownerAddress;
+      el("signer").textContent = signer;
+      el("paused").textContent = paused ? "sí" : "no";
+      el("annual-cap").textContent = `${ethersLib.formatUnits(cap, 18)} MPOLY`;
+      const isOwner = account && account.toLowerCase() === ownerAddress.toLowerCase();
+      el("pause").disabled = !isOwner || paused;
+      el("rotate").disabled = !isOwner;
+      el("unpause").disabled = !isOwner || !paused;
+      el("set-cap").disabled = !isOwner;
+      if (signer.toLowerCase() === NEW_SIGNER.toLowerCase()) {
+        say("El contrato ya usa el firmante nuevo.", "ok");
+      } else if (isOwner) {
+        say("Eres el owner. Pausa, cambia el firmante y reanuda.", "warn");
+      } else {
+        say("Conecta la wallet owner para cambiar el firmante.", "bad");
+      }
+    }
+
+    async function connect() {
+      if (!injectedWallet()) throw new Error("MetaMask no está instalado.");
+      const accounts = await injectedWallet().request({ method: "eth_requestAccounts" });
+      account = accounts[0];
+      await ensurePolygon();
+      await loadContract();
+      ethersLib = await loadEthers();
+      const provider = new ethersLib.BrowserProvider(injectedWallet());
+      contract = new ethersLib.Contract(CONTRACT, ABI, provider);
+      el("account").textContent = account;
+      el("connect").textContent = `${account.slice(0, 6)}…${account.slice(-4)}`;
+      await refresh();
+    }
+
+    async function send(name, args) {
+      if (!account) throw new Error("Conecta MetaMask primero.");
+      await ensurePolygon();
+      ethersLib = await loadEthers();
+      const provider = new ethersLib.BrowserProvider(injectedWallet());
+      const signer = await provider.getSigner();
+      const write = new ethersLib.Contract(CONTRACT, ABI, signer);
+      say(`Confirma ${name} en MetaMask…`);
+      const tx = await write[name](...args);
+      say(`Transacción enviada: ${tx.hash}. Esperando confirmación…`, "ok");
+      await tx.wait();
+      await refresh();
+      return tx.hash;
+    }
+
+    loadContract().catch(() => {});
+
+    el("connect").addEventListener("click", () => {
+      connect().catch((error) => say(error?.message || String(error), "bad"));
+    });
+    el("pause").addEventListener("click", () => {
+      send("setPaused", [true]).catch((error) => say(error?.message || String(error), "bad"));
+    });
+    el("rotate").addEventListener("click", () => {
+      send("setReportSigner", [NEW_SIGNER]).catch((error) => say(error?.message || String(error), "bad"));
+    });
+    el("unpause").addEventListener("click", () => {
+      send("setPaused", [false]).catch((error) => say(error?.message || String(error), "bad"));
+    });
+    el("set-cap").addEventListener("click", () => {
+      const value = el("annual-cap-input").value;
+      if (!value || Number(value) <= 0) {
+        say("Escribe un tope anual mayor que 0.", "bad");
+        return;
+      }
+      send("setAnnualMintCap", [ethersLib.parseEther(value)]).catch((error) =>
+        say(error?.message || String(error), "bad")
+      );
+    });
+
+    if (injectedWallet()) {
+      injectedWallet().on?.("accountsChanged", () => location.reload());
+      injectedWallet().on?.("chainChanged", () => location.reload());
+    }
+  </script>
+</body>
+</html>

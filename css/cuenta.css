@@ -220,4 +220,9 @@ td { font-variant-numeric: tabular-nums; }
 
 .actions a.solid { background: var(--brown); border-color: var(--brown); color: #fff; }
 
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; word-break: break-all; font-size: 13px; }
+
+.auto { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; font-weight: 600; cursor: pointer; }
+.auto input { width: 20px; height: 20px; margin: 0; flex: 0 0 auto; }
+
 [hidden] { display: none !important; }

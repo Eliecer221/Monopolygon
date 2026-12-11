@@ -27,7 +27,18 @@ try {
   assert.equal(status.status, 200);
   assert.equal(status.data.ok, true);
   assert.equal(status.data.admin, ADMIN);
-  ok("El servidor anuncia el registro por correo y el correo de administración");
+  assert.equal(status.data.contract.configured, false);
+  assert.equal(status.data.contract.adminEmail, ADMIN);
+  ok("El servidor anuncia el registro por correo, el correo de administración y el contrato");
+
+  const contractStatus = await call("/api/contract");
+  assert.equal(contractStatus.status, 200);
+  assert.equal(contractStatus.data.ok, true);
+  assert.equal(contractStatus.data.symbol, "MPOLY");
+  assert.equal(contractStatus.data.decimals, 18);
+  assert.equal(contractStatus.data.configured, false);
+  assert.equal(contractStatus.data.adminEmail, ADMIN);
+  ok("/api/contract devuelve el token y el correo de administración");
 
   const badEmail = await call("/api/auth/register", {
     method: "POST",
@@ -150,7 +161,30 @@ try {
   assert.equal(summary.data.totals.fee, 8);
   assert.equal(summary.data.totals.balance, 32);
   assert.equal(summary.data.adminEmail, ADMIN);
+  assert.equal(summary.data.contract.configured, false);
   ok("El panel suma usuarios, minado y la caja del 20%");
+
+  const configured = createServer({
+    uri: "",
+    rateLimit: 1000,
+    contractAddress: `0x${"ab".repeat(20)}`,
+    chainId: "80002",
+    explorerUrl: "https://amoy.polygonscan.com",
+  });
+  await new Promise((resolve) => configured.listen(0, resolve));
+  const configuredBase = `http://127.0.0.1:${configured.address().port}`;
+  try {
+    const res = await fetch(`${configuredBase}/api/contract`);
+    const data = await res.json();
+    assert.equal(data.configured, true);
+    assert.equal(data.address, `0x${"ab".repeat(20)}`);
+    assert.equal(data.chainId, 80002);
+    assert.equal(data.network, "Polygon Amoy");
+    assert.equal(data.explorer, "https://amoy.polygonscan.com");
+    ok("Con MPOLY_CONTRACT_ADDRESS el servidor publica la red y la dirección");
+  } finally {
+    configured.close();
+  }
 
   console.log("\n✅ Pruebas de cuentas, minado y administración superadas");
 } finally {

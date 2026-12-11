@@ -7,3 +7,6 @@ node_modules/
 .env
 .env.*
 !.env.example
+
+# Metadatos del despliegue local del contrato (dirección y transacción).
+contracts/deployment.json

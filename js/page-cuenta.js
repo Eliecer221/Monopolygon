@@ -1,5 +1,6 @@
 import {
   ADMIN_EMAIL,
+  contractInfo,
   currentUser,
   login,
   logout,
@@ -63,13 +64,26 @@ async function showSession(user) {
   authCard.hidden = true;
 }
 
+async function paintContract() {
+  const info = await contractInfo();
+  el("contract-status").textContent = info.configured ? "desplegado" : "sin desplegar";
+  el("contract-network").textContent =
+    info.configured && (info.network || info.chainId) ? info.network || `red ${info.chainId}` : "—";
+  el("contract-address").textContent = info.address || "—";
+  el("contract-email").textContent = info.adminEmail || ADMIN_EMAIL;
+  el("contract-hint").textContent = info.configured
+    ? "El minado web y el contrato usan el mismo reparto: 80% para el jugador y 20% para la caja de administración."
+    : "El contrato todavía no está configurado en el servidor; las cuentas y el minado se guardan en este navegador.";
+}
+
 async function refresh() {
   el("admin-email").textContent = ADMIN_EMAIL;
   const kind = await mode();
   el("modo").textContent =
     kind === "server"
       ? "Cuentas guardadas en el servidor"
-      : "Cuentas locales de prueba: no cuentan para el ranking ni para $MPOLY";
+      : "Cuentas guardadas en este navegador (sin servidor)";
+  await paintContract();
   const user = await currentUser();
   if (user) {
     await showSession(user);

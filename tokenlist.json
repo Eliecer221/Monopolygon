@@ -1,0 +1,16 @@
+{
+  "name": "Monopolygon Token List",
+  "timestamp": "2026-12-11T00:00:00.000Z",
+  "version": { "major": 1, "minor": 0, "patch": 0 },
+  "tokens": [
+    {
+      "chainId": 137,
+      "address": "0xE8B50Fd0167A405F80964E6f934Ce7cd38a04D7C",
+      "name": "monopolygon",
+      "symbol": "mpoly",
+      "decimals": 18,
+      "logoURI": "https://monopoly-tak-tak-prod.onrender.com/images/mpoly-logo.svg",
+      "tags": ["game", "mining"]
+    }
+  ]
+}

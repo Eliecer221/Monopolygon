@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Guía del jugador 📖 — Monopolygon</title>
+  <link rel="stylesheet" href="css/cuenta.css">
+  <style>
+    .guide { max-width: 900px; margin: 0 auto; padding: 20px 18px 56px; display: grid; gap: 16px; }
+    .guide h1 { margin: 0 0 8px; font-size: 26px; letter-spacing: -.02em; }
+    .guide h2 { margin: 0 0 12px; font-size: 19px; }
+    .guide h3 { margin: 18px 0 8px; font-size: 15px; }
+    .guide p { margin: 0 0 10px; }
+    .guide ul, .guide ol { margin: 0 0 10px; padding-left: 22px; display: grid; gap: 6px; }
+    .guide li { font-size: 14px; }
+    .guide .lead { font-size: 16px; color: var(--muted); }
+    .toc { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
+    .toc a { padding: 10px 12px; border-radius: 12px; background: #fdf8f2; border: 1px solid var(--line); color: var(--brown); text-decoration: none; font-weight: 600; font-size: 14px; }
+    .toc a:hover { background: #f6ecdd; }
+    .quick { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .quick a { padding: 10px 14px; border-radius: 999px; border: 1px solid var(--line); background: #fdf8f2; color: var(--brown); text-decoration: none; font-weight: 600; font-size: 14px; }
+    .quick a.solid { background: var(--brown); border-color: var(--brown); color: #fff; }
+    .note { padding: 12px 14px; border-radius: 14px; background: #fff7ed; border: 1px solid #fed7aa; font-size: 13px; color: #7c2d12; }
+    .note strong { color: #9a3412; }
+    .pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; background: #e0f2fe; color: #075985; }
+    .pill.gold { background: #fef3c7; color: #92400e; }
+    .pill.green { background: #dcfce7; color: #166534; }
+    .guide table { width: 100%; }
+    .guide th, .guide td { font-size: 13px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; word-break: break-all; font-size: 13px; }
+    @media (max-width: 620px) {
+      .guide { padding: 14px 12px 48px; }
+      .guide h1 { font-size: 22px; }
+      .toc { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <a class="back" href="hub.html" aria-label="Volver al hub">←</a>
+    <div>
+      <h1>Guía del jugador 📖</h1>
+      <p>Cómo jugar, cómo ganar y cómo minar $MPOLY mientras juegas.</p>
+    </div>
+  </header>
+
+  <main class="guide">
+    <section class="card">
+      <h1>Todo lo que necesitas para empezar</h1>
+      <p class="lead">Monopolygon mezcla el clásico juego de mesa con una cuenta por correo,
+        minería de $MPOLY y un contrato en Polygon. Puedes jugar al tablero, minar en los
+        seis mundos y cobrar tus mpg en tu wallet MetaMask.</p>
+      <div class="quick">
+        <a class="solid" href="clasico.html">Jugar al tablero 🎲</a>
+        <a href="mineria.html">Minar $MPOLY ⛏️</a>
+        <a href="cuenta.html">Mi cuenta 👤</a>
+        <a href="hub.html">Ir al Hub 🏠</a>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Índice</h2>
+      <div class="toc">
+        <a href="#como-funciona">1. Cómo funciona la app</a>
+        <a href="#cuenta">2. Crear tu cuenta</a>
+        <a href="#jugar">3. Cómo jugar al tablero</a>
+        <a href="#ganar">4. Cómo ganar</a>
+        <a href="#minar">5. Cómo minar $MPOLY</a>
+        <a href="#cobrar">6. Cómo cobrar en Polygon</a>
+        <a href="#fondo">7. El fondo y las recompensas</a>
+        <a href="#faq">8. Preguntas frecuentes</a>
+        <a href="#seguridad">9. Seguridad</a>
+        <a href="#usdt">10. Cambiar $MPOLY a USDT</a>
+        <a href="#movil">11. Conectar MetaMask en el móvil</a>
+        <a href="#liquidez">12. Darle valor y crear liquidez</a>
+      </div>
+    </section>
+
+    <section class="card" id="como-funciona">
+      <h2>1. Cómo funciona la app</h2>
+      <p>Hay tres piezas que trabajan juntas:</p>
+      <ul>
+        <li><strong>El juego de mesa</strong> (<span class="mono">clasico.html</span>): compras
+          propiedades, construyes, negocias y quiebras a tus rivales. Puedes jugar 2–4
+          jugadores, humanos o IA, en el mismo dispositivo.</li>
+        <li><strong>Tu cuenta</strong> (<span class="mono">cuenta.html</span>): guarda tu nombre,
+          correo, saldo de mpg y los minados. Se crea con correo y contraseña.</li>
+        <li><strong>El token $MPOLY</strong> (<span class="mono">mineria.html</span>): minas en
+          los seis mundos y cobras en Polygon con MetaMask. El contrato paga de un fondo
+          propio y solo acepta vales firmados por el servidor.</li>
+      </ul>
+      <p class="note"><strong>Importante:</strong> jugar al tablero y minar son actividades
+        separadas. El tablero te da diversión y clasificación; la minería te da mpg y $MPOLY.</p>
+    </section>
+
+    <section class="card" id="cuenta">
+      <h2>2. Crear tu cuenta</h2>
+      <ol>
+        <li>Abre <a href="cuenta.html">Mi cuenta</a>.</li>
+        <li>Pulsa <strong>Crear cuenta</strong>.</li>
+        <li>Escribe tu nombre, un correo válido y una contraseña de 8 caracteres o más.</li>
+        <li>Ya puedes minar y guardar tu progreso.</li>
+      </ol>
+      <p>La cuenta de administración es <strong>eliecerdepablos@gmail.com</strong>. Es la única
+        que puede abrir el panel de administración y gestionar el contrato.</p>
+      <p class="note">Si juegas desde GitHub Pages sin servidor, la cuenta y el minado se guardan
+        en tu navegador. Con <span class="mono">npm start</span> o Render viven en la API y MongoDB.</p>
+    </section>
+
+    <section class="card" id="jugar">
+      <h2>3. Cómo jugar al tablero 🎲</h2>
+      <p>Abre <a href="clasico.html">Monopoly Clásico</a>. Elige cuántos jugadores, quién es
+        humano o IA y el dinero inicial. El objetivo es ser el último jugador que no quiebra.</p>
+      <h3>Tu turno</h3>
+      <ol>
+        <li>Tira los dados y mueve tu ficha.</li>
+        <li>Si caes en una propiedad libre, puedes comprarla. Si dices que no, va a subasta.</li>
+        <li>Si caes en una propiedad de otro, pagas alquiler.</li>
+        <li>Si sacas dobles, repites turno. Tres dobles seguidos te llevan a la cárcel.</li>
+        <li>Puedes construir, hipotecar, negociar y participar en subastas cuando la app te lo permita.</li>
+      </ol>
+      <h3>Reglas clave</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Elemento</th><th>Qué pasa</th></tr></thead>
+          <tbody>
+            <tr><td>Salida</td><td>Cobras $200 cada vez que pasas.</td></tr>
+            <tr><td>Grupo de color</td><td>Con el grupo completo, el alquiler base se duplica y puedes construir.</td></tr>
+            <tr><td>Construcción</td><td>Solo en grupos completos y equilibrada: no puedes sacar más de 1 casa de ventaja.</td></tr>
+            <tr><td>Estaciones</td><td>Alquiler $25 / $50 / $100 / $200 según cuántas poseas.</td></tr>
+            <tr><td>Compañías</td><td>Alquiler 4× los dados (10× si posees ambas).</td></tr>
+            <tr><td>Hipoteca</td><td>Recibes la mitad del precio; recuperarla cuesta +10 %.</td></tr>
+            <tr><td>Cárcel</td><td>Pagas $50, usas una carta o sacas dobles. Tras 3 turnos debes pagar.</td></tr>
+            <tr><td>Bancarrota</td><td>Si no puedes pagar ni hipotecando, tus bienes pasan al acreedor.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" id="ganar">
+      <h2>4. Cómo ganar 🏆</h2>
+      <p>Ganar no es solo tener dinero: es dejar a los demás sin liquidez. Estas son las
+        estrategias que mejor funcionan:</p>
+      <ul>
+        <li><strong>Completa grupos de color.</strong> Un monopolio duplica el alquiler y te
+          permite construir. Es la fuente de ingresos más fuerte.</li>
+        <li><strong>Construye pronto y equilibrado.</strong> Tres casas en un grupo rentable
+          suelen dar más que una casa en muchos grupos.</li>
+        <li><strong>Guarda efectivo.</strong> Un buen colchón evita que tengas que hipotecar
+          cuando caes en un alquiler alto.</li>
+        <li><strong>Negocia por monopolios.</strong> Cambia propiedades sueltas por dinero o
+          por otras que te completen el grupo. La IA también propone tratos.</li>
+        <li><strong>No sobrepujes en subastas.</strong> Paga por debajo de lo que la propiedad
+          te aportará; si el precio sube demasiado, deja que otro se endeude.</li>
+        <li><strong>Hipoteca lo que no uses.</strong> Es mejor hipotecar una propiedad lejana
+          que vender una casa de tu monopolio.</li>
+        <li><strong>Usa la cárcel a tu favor.</strong> A veces quedarte allí evita caer en
+          alquileres caros mientras cobras.</li>
+      </ul>
+      <p class="note">Cuando termina la partida, tu patrimonio, turnos y número de jugadores
+        se envían a la clasificación global.</p>
+    </section>
+
+    <section class="card" id="minar">
+      <h2>5. Cómo minar $MPOLY ⛏️</h2>
+      <p>Abre <a href="mineria.html">Minado</a>. Cada minado reparte <strong>80 % para ti</strong>
+        y <strong>20 % para la caja de administración</strong>. Hay seis mundos y un
+        enfriamiento de 60 segundos por cuenta.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Mundo</th><th>Bruto</th><th>Recibes</th><th>Caja 20 %</th></tr></thead>
+          <tbody>
+            <tr><td>Reino Voxel Esmeralda</td><td>30 mpg</td><td>24 mpg</td><td>6 mpg</td></tr>
+            <tr><td>Fortaleza Mazinger Z</td><td>34 mpg</td><td>27 mpg</td><td>7 mpg</td></tr>
+            <tr><td>Mansión Medianoche</td><td>31 mpg</td><td>25 mpg</td><td>6 mpg</td></tr>
+            <tr><td>Colina Esmeralda 91</td><td>28 mpg</td><td>22 mpg</td><td>6 mpg</td></tr>
+            <tr><td>Torre Fantasmagórico</td><td>36 mpg</td><td>29 mpg</td><td>7 mpg</td></tr>
+            <tr><td>Ciudadela Satoshi</td><td>40 mpg</td><td>32 mpg</td><td>8 mpg</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <h3>Auto-minar</h3>
+      <p>Marca la casilla <strong>Auto-minar</strong> y la página minará sola el mejor mundo
+        (Ciudadela Satoshi) cada 60 segundos mientras esté abierta. Si cierras la página,
+        se detiene. El servidor siempre respeta el enfriamiento.</p>
+      <p class="note">No se puede minar más rápido de una vez por minuto por cuenta. Es una
+        medida anti-abuso para que el fondo dure y el juego sea justo.</p>
+    </section>
+
+    <section class="card" id="cobrar">
+      <h2>6. Cómo cobrar en Polygon 🦊</h2>
+      <p>Los mpg se acumulan en tu cuenta. Para convertirlos en $MPOLY real:</p>
+      <ol>
+        <li>En <a href="mineria.html">Minado</a>, pulsa <strong>Conectar MetaMask</strong>.</li>
+        <li>Asegúrate de estar en <strong>Polygon mainnet (137)</strong>. La app te ofrece cambiar de red.</li>
+        <li>Pulsa <strong>Cobrar en Polygon</strong>.</li>
+        <li>El servidor firma un vale con los mpg pendientes y MetaMask te pide confirmar la transacción.</li>
+        <li>Cuando la transacción se confirma, el contrato te paga desde su fondo y el servidor marca esos mpg como cobrados.</li>
+      </ol>
+      <p>Contrato actual en Polygon:
+        <strong class="mono">0xE8B50Fd0167A405F80964E6f934Ce7cd38a04D7C</strong></p>
+      <h3>Cuándo cobrar</h3>
+      <p>Cobrar cada minuto no conviene: el gas de Polygon se paga en POL y puede costar más
+        que la recompensa de 32 mpg (0,16 MPOLY). Acumula mpg y cobra cuando tengas una
+        cantidad que compense el gas.</p>
+      <p>El contrato permite hasta <strong>1.000 MPOLY por cobro</strong>. Si acumulas más de
+        6.250 mpg, tendrás que cobrar en varias veces.</p>
+      <p class="note"><strong>¿Ves un aviso de firmante?</strong> Si el contrato usa un firmante
+        distinto al del servidor, la app desactiva el cobro. El owner debe abrir
+        <a href="seguridad-contrato.html">Seguridad del contrato</a> y actualizarlo.</p>
+    </section>
+
+    <section class="card" id="fondo">
+      <h2>7. El fondo y las recompensas 💰</h2>
+      <p>El contrato arranca con un fondo de <strong>1.000.000 MPOLY</strong>. No se acuña más:
+        las recompensas salen de ese fondo. La tasa actual es:</p>
+      <ul>
+        <li><strong>1 mpg = 0,005 MPOLY</strong> (5 puntos × 0,001 MPOLY por punto).</li>
+        <li><strong>32 mpg = 0,16 MPOLY</strong>.</li>
+        <li>Una mina por minuto = <strong>9,6 MPOLY/hora</strong> = <strong>230,4 MPOLY/día</strong>.</li>
+      </ul>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Usuarios minando 24/7</th><th>Duración aproximada del fondo</th></tr></thead>
+          <tbody>
+            <tr><td>1 usuario</td><td>~11,9 años</td></tr>
+            <tr><td>10 usuarios</td><td>~1,2 años</td></tr>
+            <tr><td>100 usuarios</td><td>~43 días</td></tr>
+            <tr><td>1.000 usuarios</td><td>~4,3 días</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>El contrato tiene un <strong>tope anual</strong> y un <strong>halving cada 365 días</strong>.
+        El owner puede bajar el tope anual desde
+        <a href="seguridad-contrato.html">Seguridad del contrato</a> para alargar el fondo.
+        Por ejemplo, con 100.000 MPOLY al año, el fondo dura al menos 10 años.</p>
+      <p class="note">Bajar el tope no quema tokens: solo limita cuánto se puede pagar por año.
+        El resto sigue en el contrato.</p>
+    </section>
+
+    <section class="card" id="faq">
+      <h2>8. Preguntas frecuentes ❓</h2>
+      <h3>¿Por qué esperar 60 segundos para minar?</h3>
+      <p>Para evitar abusos y que el fondo se vacíe en minutos. Una mina por minuto por cuenta
+        es el ritmo del juego.</p>
+      <h3>¿Por qué necesito POL para cobrar?</h3>
+      <p>El contrato paga $MPOLY, pero la transacción la firma tu wallet y el gas se paga en POL.
+        Sin POL, MetaMask no puede enviar la transacción.</p>
+      <h3>¿Mi saldo de mpg es lo mismo que mi wallet?</h3>
+      <p>No. Los mpg son el saldo de la web. Al cobrar, se convierten en $MPOLY en tu wallet
+        según la tasa del contrato. El servidor marca los mpg cobrados para que no se paguen dos veces.</p>
+      <h3>¿El auto-minar funciona con la página cerrada?</h3>
+      <p>No. El auto-minar solo corre mientras la página de Minado está abierta. Si la cierras,
+        se detiene.</p>
+      <h3>¿Puedo jugar y minar a la vez?</h3>
+      <p>Sí. El tablero y el minado son secciones distintas. Puedes jugar una partida y, en otra
+        pestaña, dejar el auto-minar activo.</p>
+      <h3>¿Qué pasa si el fondo se acaba?</h3>
+      <p>El contrato deja de pagar recompensas nuevas. El owner puede bajar el tope anual para
+        que dure más, o desplegar un contrato nuevo con otro fondo. El fondo no se recarga solo.</p>
+      <h3>¿La app me pide mi clave privada?</h3>
+      <p>Nunca. Solo usa tu correo y contraseña para la cuenta, y MetaMask para firmar los cobros.
+        No compartas tu clave privada ni tu frase semilla con nadie.</p>
+      <h3>¿Cómo cambio MPOLY a USDT?</h3>
+      <p>Añade MPOLY y USDT a MetaMask y usa el swap de Uniswap. Necesita que exista un pool de
+        liquidez MPOLY/USDT. Tienes los pasos y el enlace en la sección 10.</p>
+      <h3>¿Por qué no me conecta MetaMask en el móvil?</h3>
+      <p>Un navegador normal no puede leer la wallet del teléfono. Abre la app desde el navegador
+        de MetaMask o usa el botón <strong>Abrir en MetaMask (móvil)</strong>. Si quieres quedarte
+        en Chrome/Safari, configura WalletConnect con un Project ID de Reown.</p>
+    </section>
+
+    <section class="card" id="seguridad">
+      <h2>9. Seguridad 🔐</h2>
+      <ul>
+        <li>Tu cuenta usa correo y contraseña. No compartas la contraseña.</li>
+        <li>MetaMask firma los cobros. La app no lee ni guarda tu clave privada.</li>
+        <li>Nunca escribas tu clave privada o frase semilla en un chat, formulario o página que no controles.</li>
+        <li>Si ves un aviso de firmante distinto, no cobres: el owner debe actualizar el firmante en
+          <a href="seguridad-contrato.html">Seguridad del contrato</a>.</li>
+        <li>La cuenta de administración es <strong>eliecerdepablos@gmail.com</strong>.</li>
+      </ul>
+    </section>
+
+    <section class="card" id="usdt">
+      <h2>10. Cambiar $MPOLY a USDT 💵</h2>
+      <p>$MPOLY se puede cambiar a USDT en Polygon usando un DEX como Uniswap.
+        Antes de cambiar, añade el token a MetaMask:</p>
+      <ul>
+        <li><strong>$MPOLY:</strong> <span class="mono">0xE8B50Fd0167A405F80964E6f934Ce7cd38a04D7C</span></li>
+        <li><strong>USDT en Polygon (USDT0):</strong> <span class="mono">0xc2132D05D31c914a87C6611C10748AEb04B58e8F</span></li>
+      </ul>
+      <p class="note">El contrato de USDT en Polygon muestra el símbolo <strong>USDT0</strong>
+        y 6 decimales. Es el dólar digital de Tether en Polygon; en MetaMask puede aparecer
+        como USDT0 o USDT.</p>
+      <div class="quick">
+        <a class="solid" href="https://app.uniswap.org/swap?chain=polygon&inputCurrency=0xE8B50Fd0167A405F80964E6f934Ce7cd38a04D7C&outputCurrency=0xc2132D05D31c914a87C6611C10748AEb04B58e8F" target="_blank" rel="noopener">Abrir swap MPOLY → USDT ↗</a>
+      </div>
+      <h3>Pasos</h3>
+      <ol>
+        <li>Conecta MetaMask en Polygon (137).</li>
+        <li>Abre el enlace de swap. Verifica que el token de entrada sea MPOLY y el de salida USDT.</li>
+        <li>Escribe la cantidad de MPOLY que quieres cambiar.</li>
+        <li>Pulsa <strong>Approve MPOLY</strong> y confirma en MetaMask.</li>
+        <li>Pulsa <strong>Swap</strong> y confirma. El gas se paga en POL.</li>
+        <li>Añade USDT a MetaMask si no lo ves: contrato de arriba, 6 decimales.</li>
+      </ol>
+      <p class="note"><strong>Importante:</strong> el swap solo funciona si existe un pool de
+        liquidez MPOLY/USDT. Si el token es nuevo y nadie ha creado el pool, la cotización
+        fallará o aparecerá sin liquidez. Para crear el pool hay que aportar MPOLY y USDT
+        en Uniswap → Pool; el precio lo fija el pool y hay riesgo de pérdida impermanente.</p>
+      <p>Alternativas si no hay pool: vender por acuerdo P2P, esperar a que un DEX liste el
+        token o usar un exchange centralizado cuando lo soporte. Revisa siempre el contrato
+        y la liquidez antes de firmar.</p>
+    </section>
+
+    <section class="card" id="movil">
+      <h2>11. Conectar MetaMask en el móvil 📱</h2>
+      <p>La app intenta conectarse en este orden:</p>
+      <ol>
+        <li><strong>Wallet inyectada:</strong> si abres la app dentro del navegador de MetaMask,
+          detecta la wallet y conecta directo.</li>
+        <li><strong>EIP-6963:</strong> si tienes varias wallets instaladas, detecta la que anuncie
+          el navegador y usa MetaMask si está disponible.</li>
+        <li><strong>Enlace a MetaMask:</strong> si estás en Chrome/Safari normal y no hay wallet
+          inyectada, el botón <strong>Conectar MetaMask</strong> abre la app dentro de MetaMask
+          con un enlace directo. Aprueba la conexión y vuelve a la app.</li>
+        <li><strong>WalletConnect:</strong> si configuras un Project ID gratuito de
+          <a href="https://cloud.reown.com" target="_blank" rel="noopener">cloud.reown.com</a>
+          en <span class="mono">js/config.js</span>, la app puede conectar desde Chrome/Safari
+          sin abrir MetaMask primero. WalletConnect muestra el QR o el botón para abrir MetaMask.</li>
+      </ol>
+      <p class="note">Un navegador normal no puede leer la wallet del teléfono por seguridad.
+        Necesita el navegador de la wallet (MetaMask in-app) o WalletConnect. Si no, la app
+        no puede firmar transacciones.</p>
+      <p>En <a href="mineria.html">Minado</a> tienes el botón
+        <strong>Abrir en MetaMask (móvil)</strong> y el botón
+        <strong>Añadir $MPOLY</strong> para que el token aparezca en tu wallet.</p>
+    </section>
+
+    <section class="card" id="liquidez">
+      <h2>12. Darle valor y crear liquidez 💧</h2>
+      <p><strong>¿Por qué no deja intercambiar?</strong> Porque un token no tiene precio
+        por sí solo. Para que Uniswap o QuickSwap puedan cambiar MPOLY por USDT, tiene que
+        existir un <strong>pool de liquidez MPOLY/USDT</strong> con ambos activos dentro.
+        Ahora mismo no existe: comprobé QuickSwap y Uniswap v3 y no hay pool para
+        MPOLY/USDT ni MPOLY/WPOL.</p>
+      <p>El precio inicial no lo pone el contrato: lo pone la proporción del pool. Si metes
+        10.000 MPOLY y 100 USDT, el precio inicial es 0,01 USDT por MPOLY. Si metes 10.000
+        MPOLY y 1.000 USDT, es 0,10 USDT por MPOLY.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>MPOLY en el pool</th><th>USDT en el pool</th><th>Precio inicial</th></tr></thead>
+          <tbody>
+            <tr><td>10.000</td><td>100</td><td>0,01 USDT</td></tr>
+            <tr><td>10.000</td><td>1.000</td><td>0,10 USDT</td></tr>
+            <tr><td>100.000</td><td>1.000</td><td>0,01 USDT</td></tr>
+            <tr><td>100.000</td><td>10.000</td><td>0,10 USDT</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="hint">Ejemplo con POL a ~0,062 USDT: para conseguir 10 USDT necesitas unos
+        160 POL; con margen, cambia 165 POL y deja el resto para gas.</p>
+      <h3>El problema actual</h3>
+      <p>Los 1.000.000 MPOLY están dentro del contrato como fondo de minería. El owner
+        no tiene una función para retirarlos y usarlos como liquidez. La única salida normal
+        es la minería: 1 mpg = 0,005 MPOLY, así que juntar 100.000 MPOLY minando sería
+        lentísimo. Para lanzar el token de verdad hace falta una <strong>asignación de
+        liquidez</strong>.</p>
+      <h3>Contrato de lanzamiento V2 (10.000.000 MPOLY)</h3>
+      <p>Ya está preparado <strong>MonopolygonMiningV2</strong> con <strong>10.000.000 MPOLY</strong>,
+        menos que Bitcoin pero muy por encima del millón inicial. El reparto es
+        <strong>1.000.000 (10 %)</strong> para la wallet que despliega y
+        <strong>9.000.000 (90 %)</strong> para el fondo de minería. La wallet conectada
+        recibe los 1.000.000 MPOLY para crear el pool y queda como owner.</p>
+      <p>Despliega V2 desde la pestaña <a href="lanzar.html">Lanzar</a>. Después, abre
+        <a href="liquidez.html">Liquidez</a> y añade MPOLY + USDT en un solo flujo: la app
+        pide aprobar MPOLY, aprobar USDT y crear el pool en QuickSwap.</p>
+      <p>El contrato anterior de 1.000.000 MPOLY queda como prueba. El de lanzamiento es V2.</p>
+      <h3>Crear el pool en QuickSwap</h3>
+      <ol>
+        <li>Ten MPOLY y USDT en la misma wallet de MetaMask.</li>
+        <li>Abre <a href="https://quickswap.exchange/#/pool" target="_blank" rel="noopener">QuickSwap → Pool</a>.</li>
+        <li>Pulsa <strong>New position / Add liquidity</strong> y elige MPOLY y USDT.</li>
+        <li>Escribe las cantidades. La proporción fija el precio inicial.</li>
+        <li>Aprueba MPOLY y USDT y confirma la transacción.</li>
+        <li>Cuando el pool exista, el botón <strong>Cambiar a USDT</strong> ya tendrá ruta.</li>
+      </ol>
+      <p>En Uniswap v3 también se puede, pero hay que elegir comisión (0,05 %, 0,3 % o 1 %)
+        y rango de precio. Para un token nuevo, QuickSwap suele ser más simple.</p>
+      <p class="note"><strong>Si no tienes USDT:</strong> en la página de Liquidez elige el par
+        <strong>MPOLY/POL</strong>. Aportas MPOLY y POL directamente, sin pasar por USDT.
+        Ejemplo: 1.000 MPOLY + 1 POL → 0,001 POL por MPOLY. El precio en dólares se moverá
+        con el precio de POL, pero el pool ya existe y el swap funciona.</p>
+      <div class="quick">
+        <a class="solid" href="liquidez.html">Añadir liquidez en la app 💧</a>
+        <a href="https://quickswap.exchange/#/pool" target="_blank" rel="noopener">Crear pool en QuickSwap ↗</a>
+        <a href="https://app.uniswap.org/pool?chain=polygon" target="_blank" rel="noopener">Crear pool en Uniswap ↗</a>
+        <a href="https://quickswap.exchange/#/swap?inputCurrency=0xE8B50Fd0167A405F80964E6f934Ce7cd38a04D7C&outputCurrency=0xc2132D05D31c914a87C6611C10748AEb04B58e8F" target="_blank" rel="noopener">Swap en QuickSwap ↗</a>
+      </div>
+      <h3>Qué le da valor al token</h3>
+      <ul>
+        <li><strong>Liquidez:</strong> un pool con suficiente MPOLY y USDT reduce el deslizamiento y permite comprar/vender.</li>
+        <li><strong>Utilidad:</strong> usar MPOLY para cartas NFT, torneos, mejoras de mundos, entradas o staking.</li>
+        <li><strong>Confianza:</strong> verificar el contrato en Polygonscan, publicar la tokenomics y bloquear los LP tokens.</li>
+        <li><strong>Demanda:</strong> comunidad, marketing y recompensas que atraigan jugadores.</li>
+      </ul>
+      <p class="note"><strong>Riesgos:</strong> crear liquidez tiene pérdida impermanente,
+        y un pool pequeño tiene mucho deslizamiento. No pongas todo el MPOLY de golpe:
+        empieza con una parte y deja reserva. Bloquear los LP tokens ayuda a que los usuarios
+        confíen en que no vas a retirar la liquidez.</p>
+    </section>
+
+    <section class="card">
+      <h2>Enlaces rápidos</h2>
+      <div class="quick">
+        <a class="solid" href="clasico.html">Jugar 🎲</a>
+        <a href="mineria.html">Minar ⛏️</a>
+        <a href="cuenta.html">Mi cuenta 👤</a>
+        <a href="admin.html">Administración 🛠️</a>
+        <a href="lanzar.html">Lanzar contrato 🚀</a>
+        <a href="seguridad-contrato.html">Seguridad 🔐</a>
+        <a href="https://app.uniswap.org/swap?chain=polygon&inputCurrency=0xE8B50Fd0167A405F80964E6f934Ce7cd38a04D7C&outputCurrency=0xc2132D05D31c914a87C6611C10748AEb04B58e8F" target="_blank" rel="noopener">Cambiar a USDT 💵</a>
+        <a href="liquidez.html">Añadir liquidez 💧</a>
+        <a href="https://polygonscan.com/address/0xE8B50Fd0167A405F80964E6f934Ce7cd38a04D7C" target="_blank" rel="noopener">Polygonscan ↗</a>
+      </div>
+    </section>
+
+    <p class="hint">Monopolygon · Guía del jugador · Última actualización: diciembre 2026</p>
+  </main>
+</body>
+</html>
