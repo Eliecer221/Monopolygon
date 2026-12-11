@@ -20,7 +20,7 @@ de mesa.
 - **Subastas** cuando un jugador rechaza comprar.
 - **Tratos** entre jugadores: intercambio de propiedades y efectivo con previsualización.
 - **Guardado local** de la partida en el navegador.
-- **Clasificación global** de mejores partidas, guardada en MongoDB Atlas.
+- **Clasificación global** de mejores partidas, guardada en PostgreSQL.
 - **Registro con correo electrónico**: cada jugador crea su cuenta y mantiene su saldo $MPOLY.
 - **Minado ⛏️** en los 6 mundos: cada minado reparte 80% al jugador y 20% a la caja de administración.
 - **Panel de administración** para `eliecerdepablos@gmail.com`: usuarios, minado total y caja del 20%.
@@ -30,11 +30,11 @@ de mesa.
 
 ### Con clasificación global (recomendado)
 
-El servidor sirve el juego y guarda las mejores partidas en MongoDB:
+El servidor sirve el juego y guarda las mejores partidas en PostgreSQL:
 
 ```bash
 npm install
-MONGODB_URI="mongodb+srv://..." npm start
+DATABASE_URL="postgres://..." npm start
 ```
 
 Abre <http://localhost:3000>. Cuando ganas, tu puntuación se envía sola y el modal
@@ -42,7 +42,7 @@ muestra la clasificación. La cadena de conexión llega por variable de entorno 
 **nunca se guarda en el repositorio** (`.env` está en `.gitignore`; usa `.env.example`
 como plantilla).
 
-Sin `MONGODB_URI` el servidor funciona igual y la clasificación aparece como no disponible.
+Sin `DATABASE_URL` el servidor funciona igual y la clasificación aparece como no disponible.
 
 ### Solo el juego (sin backend)
 
@@ -74,7 +74,7 @@ La cuenta **eliecerdepablos@gmail.com** es la única con rol `admin`. Para regis
 que enviar `adminToken` en el cuerpo y el servidor debe tener `ADMIN_TOKEN`; sin token, el
 registro de ese correo se rechaza. En GitHub Pages no hay servidor, así que las cuentas y
 el minado se guardan en el navegador (modo local); con `npm start` viven en la API y en
-MongoDB.
+PostgreSQL.
 
 ### Contrato de $MPOLY
 
@@ -90,11 +90,13 @@ con cualquier herramienta de tu elección pasando el suministro inicial al const
 ### Seguridad y producción
 
 - `ADMIN_TOKEN`: obligatorio para registrar el correo admin. Sin él, el registro admin responde 403.
-- `MONGODB_URI`: obligatorio para persistencia. Sin él, `/health` muestra `backend: "memory"` y `persistent: false`; las cuentas se pierden al reiniciar.
-- `REQUIRE_MONGO=true`: hace que el servidor no arranque sin `MONGODB_URI`.
+- `DATABASE_URL`: obligatorio para persistencia. Sin él, `/health` muestra `backend: "memory"` y `persistent: false`; las cuentas se pierden al reiniciar.
+- `DATABASE_SSL=false` para el PostgreSQL interno de Render; `true` para conexiones externas con SSL.
+- `DATABASE_SCHEMA`: esquema aislado; por defecto `monopoly_taktak`.
+- `REQUIRE_DATABASE=true`: hace que el servidor no arranque sin `DATABASE_URL`.
 - `ALLOWED_ORIGINS`: lista separada por comas para CORS; por defecto Render, GitHub Pages y localhost.
 - Rutas limpias: `/mineria`, `/cuenta`, `/admin`, `/historia`, `/duelos`, `/clasico`, `/arena`, `/hub`.
-- Render free duerme el servicio; para producción usar un plan always-on y backups de MongoDB.
+- Render free duerme el servicio; para producción usar un plan always-on y backups de PostgreSQL.
 
 | Ruta | Método | Qué hace |
 | --- | --- | --- |
@@ -157,7 +159,7 @@ js/engine.js       Motor de reglas, IA, subastas y tratos
 js/ui.js           Render del tablero y modales
 js/api.js          Cliente de la clasificación global
 js/main.js         Configuración y arranque
-server/server.mjs  Servidor HTTP y API de clasificación (MongoDB)
+server/server.mjs  Servidor HTTP y API de clasificación (PostgreSQL)
 test/sim.mjs       Pruebas headless del motor
 test/server.mjs    Pruebas del servidor y la API
 test/ui.mjs        Pruebas de interfaz con jsdom
@@ -170,8 +172,8 @@ El repositorio incluye `render.yaml`, así que el despliegue es casi automático
 
 1. Entra en <https://render.com> y crea una cuenta (puedes entrar con GitHub).
 2. Pulsa **New → Blueprint** y elige el repositorio `Monopoly-Tak-Tak-`.
-3. Render lee `render.yaml` y pide el valor de `MONGODB_URI`. Pega ahí la cadena de
-   conexión de MongoDB Atlas (la misma que usas en local). No la escribas en el repositorio.
+3. Render lee `render.yaml` y pide el valor de `DATABASE_URL`. Pega ahí la cadena de
+   conexión de PostgreSQL (la misma que usas en local). No la escribas en el repositorio.
 4. Pulsa **Apply**. Cuando termine, tendrás una URL del tipo
    `https://monopoly-tak-tak.onrender.com`.
 
@@ -183,7 +185,7 @@ en el cliente.
 
 Si prefieres crearlo a mano: **New → Web Service**, conecta el repositorio y usa
 `npm install` como comando de construcción, `npm start` como comando de arranque y
-`/health` como ruta de salud. Añade `MONGODB_URI` en **Environment**.
+`/health` como ruta de salud. Añade `DATABASE_URL` en **Environment**.
 
 ### Aviso del plan gratuito
 

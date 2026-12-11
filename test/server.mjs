@@ -9,25 +9,19 @@ const assert = (cond, msg) => {
   if (!cond) throw new Error(msg);
 };
 
-// Almacén en memoria que imita la colección de MongoDB.
+// Almacén de puntuaciones en memoria, con la misma interfaz que PostgreSQL.
 function memoryStore() {
   const rows = [];
   return {
     rows,
-    createIndex: async () => {},
-    insertOne: async (doc) => {
-      rows.push(doc);
-      return { insertedId: rows.length };
+    async addScore(entry) {
+      rows.push({ ...entry, at: new Date() });
     },
-    find: (_filter, _opts) => {
-      const sorted = [...rows];
-      return {
-        sort: (spec) => {
-          const [field, dir] = Object.entries(spec)[0];
-          sorted.sort((a, b) => (dir < 0 ? b[field] - a[field] : a[field] - b[field]));
-          return { limit: (n) => ({ toArray: async () => sorted.slice(0, n) }) };
-        },
-      };
+    async topScores(limit) {
+      return [...rows]
+        .sort((a, b) => b.netWorth - a.netWorth || a.turns - b.turns)
+        .slice(0, limit)
+        .map(({ name, netWorth, turns, players }) => ({ name, netWorth, turns, players }));
     },
   };
 }
@@ -131,7 +125,7 @@ function main() {
       console.log("✓ API: validación, inserción, orden, límites y servido de archivos");
 
       // Sin backend configurado la API avisa en vez de fallar
-      const off = createServer({ uri: "" });
+      const off = createServer({ databaseUrl: "" });
       await new Promise((r) => off.listen(0, r));
       const offBase = `http://127.0.0.1:${off.address().port}`;
       res = await request(offBase, "/api/leaderboard");

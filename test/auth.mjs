@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createServer } from "../server/server.mjs";
 
 const ADMIN = "eliecerdepablos@gmail.com";
-const server = createServer({ uri: "", rateLimit: 1000, adminToken: "test-admin-token" });
+const server = createServer({ databaseUrl: "", rateLimit: 1000, adminToken: "test-admin-token" });
 await new Promise((resolve) => server.listen(0, resolve));
 const base = `http://127.0.0.1:${server.address().port}`;
 

@@ -2,7 +2,7 @@
 // cuentas por correo y el minado de $MPOLY.
 //
 // Uso:
-//   MONGODB_URI="mongodb+srv://..." node server/server.mjs
+//   DATABASE_URL="postgres://..." node server/server.mjs
 //
 // La cadena de conexión nunca se guarda en el repositorio: llega por variable
 // de entorno. Sin ella, el juego se sirve igual, la clasificación responde 503
@@ -13,7 +13,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { fileURLToPath } from "node:url";
-import { MongoClient } from "mongodb";
+import { Pool } from "pg";
 import { ADMIN_EMAIL, COOLDOWN_MS, MAX_LEDGER, rewardFor } from "../js/mundos.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -177,40 +177,134 @@ function memoryBackend() {
   };
 }
 
-function mongoBackend(db) {
-  const users = db.collection("users");
-  const sessions = db.collection("sessions");
-  const wallets = db.collection("wallets");
+function memoryScoreStore() {
+  const rows = [];
   return {
-    kind: "mongo",
+    kind: "memory",
+    async addScore(entry) {
+      rows.push({ ...entry, at: new Date() });
+    },
+    async topScores(limit) {
+      return [...rows]
+        .sort((a, b) => b.netWorth - a.netWorth || a.turns - b.turns)
+        .slice(0, limit)
+        .map(({ name, netWorth, turns, players }) => ({ name, netWorth, turns, players }));
+    },
+  };
+}
+
+function quoteIdent(name) {
+  return `"${String(name).replace(/"/g, '""')}"`;
+}
+
+function postgresBackend(pool, schema) {
+  const S = quoteIdent(schema);
+  return {
+    kind: "postgres",
     async getUser(email) {
-      return users.findOne({ _id: email });
+      const { rows } = await pool.query(
+        `SELECT email, name, salt, hash, role, created_at FROM ${S}.users WHERE email = $1`,
+        [email]
+      );
+      if (!rows[0]) return null;
+      return { ...rows[0], createdAt: Number(rows[0].created_at) };
     },
     async createUser(user) {
-      await users.insertOne({ _id: user.email, ...user });
+      await pool.query(
+        `INSERT INTO ${S}.users (email, name, salt, hash, role, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6)`,
+        [user.email, user.name, user.salt, user.hash, user.role, user.createdAt]
+      );
     },
     async listUsers() {
-      return users.find({}).sort({ createdAt: 1 }).toArray();
+      const { rows } = await pool.query(
+        `SELECT email, name, salt, hash, role, created_at FROM ${S}.users ORDER BY created_at ASC`
+      );
+      return rows.map((row) => ({ ...row, createdAt: Number(row.created_at) }));
     },
     async createSession(session) {
-      await sessions.insertOne({ _id: session.token, email: session.email, exp: session.exp });
+      await pool.query(
+        `INSERT INTO ${S}.sessions (token, email, exp) VALUES ($1, $2, $3)
+         ON CONFLICT (token) DO UPDATE SET email = EXCLUDED.email, exp = EXCLUDED.exp`,
+        [session.token, session.email, session.exp]
+      );
     },
     async getSession(token) {
-      const session = await sessions.findOne({ _id: token });
-      if (!session || session.exp < Date.now()) return null;
-      return session;
+      const { rows } = await pool.query(`SELECT email, exp FROM ${S}.sessions WHERE token = $1`, [token]);
+      const session = rows[0];
+      if (!session || Number(session.exp) < Date.now()) return null;
+      return { email: session.email, exp: Number(session.exp) };
     },
     async deleteSession(token) {
-      await sessions.deleteOne({ _id: token });
+      await pool.query(`DELETE FROM ${S}.sessions WHERE token = $1`, [token]);
     },
     async getWallet(email) {
-      return wallets.findOne({ _id: email });
+      const { rows } = await pool.query(
+        `SELECT email, balance, mined, fee_paid, last_mine, ledger FROM ${S}.wallets WHERE email = $1`,
+        [email]
+      );
+      const wallet = rows[0];
+      if (!wallet) return null;
+      return {
+        email: wallet.email,
+        balance: Number(wallet.balance),
+        mined: Number(wallet.mined),
+        feePaid: Number(wallet.fee_paid),
+        lastMine: Number(wallet.last_mine),
+        ledger: Array.isArray(wallet.ledger) ? wallet.ledger : [],
+      };
     },
     async saveWallet(wallet) {
-      await wallets.updateOne({ _id: wallet.email }, { $set: wallet }, { upsert: true });
+      await pool.query(
+        `INSERT INTO ${S}.wallets (email, balance, mined, fee_paid, last_mine, ledger)
+         VALUES ($1, $2, $3, $4, $5, $6)
+         ON CONFLICT (email) DO UPDATE SET
+           balance = EXCLUDED.balance,
+           mined = EXCLUDED.mined,
+           fee_paid = EXCLUDED.fee_paid,
+           last_mine = EXCLUDED.last_mine,
+           ledger = EXCLUDED.ledger`,
+        [wallet.email, wallet.balance, wallet.mined, wallet.feePaid, wallet.lastMine, JSON.stringify(wallet.ledger || [])]
+      );
     },
     async listWallets() {
-      return wallets.find({}).toArray();
+      const { rows } = await pool.query(
+        `SELECT email, balance, mined, fee_paid, last_mine, ledger FROM ${S}.wallets`
+      );
+      return rows.map((wallet) => ({
+        email: wallet.email,
+        balance: Number(wallet.balance),
+        mined: Number(wallet.mined),
+        feePaid: Number(wallet.fee_paid),
+        lastMine: Number(wallet.last_mine),
+        ledger: Array.isArray(wallet.ledger) ? wallet.ledger : [],
+      }));
+    },
+  };
+}
+
+function postgresScoreStore(pool, schema) {
+  const S = quoteIdent(schema);
+  return {
+    kind: "postgres",
+    async addScore(entry) {
+      await pool.query(
+        `INSERT INTO ${S}.scores (name, net_worth, turns, players, at) VALUES ($1, $2, $3, $4, now())`,
+        [entry.name, entry.netWorth, entry.turns, entry.players]
+      );
+    },
+    async topScores(limit) {
+      const { rows } = await pool.query(
+        `SELECT name, net_worth AS "netWorth", turns, players FROM ${S}.scores
+         ORDER BY net_worth DESC, turns ASC LIMIT $1`,
+        [limit]
+      );
+      return rows.map((row) => ({
+        name: row.name,
+        netWorth: Number(row.netWorth),
+        turns: Number(row.turns),
+        players: Number(row.players),
+      }));
     },
   };
 }
@@ -263,49 +357,93 @@ async function readJson(req) {
 }
 
 export function createServer({
-  uri = process.env.MONGODB_URI || "",
-  dbName = process.env.MONGODB_DB || "monopoly_taktak",
+  databaseUrl = process.env.DATABASE_URL || "",
+  databaseSsl = process.env.DATABASE_SSL !== "false",
+  schema = process.env.DATABASE_SCHEMA || "monopoly_taktak",
   store = null,
   adminEmail = process.env.ADMIN_EMAIL || ADMIN_EMAIL,
   adminToken = process.env.ADMIN_TOKEN || "",
   allowedOrigins = (process.env.ALLOWED_ORIGINS || "").split(",").map((s) => s.trim()).filter(Boolean),
-  requireMongo = process.env.REQUIRE_MONGO === "true",
+  requireDatabase = process.env.REQUIRE_DATABASE === "true" || process.env.REQUIRE_MONGO === "true",
   backend = null,
   rateLimit = POSTS_PER_MINUTE,
 } = {}) {
-  let client = null;
+  let pool = null;
   let scores = store;
   let accounts = backend;
   const hits = new Map();
   const origins = allowedOrigins.length ? allowedOrigins : DEFAULT_ALLOWED_ORIGINS;
+  const schemaName = /^[a-zA-Z_][a-zA-Z0-9_]*$/.test(schema) ? schema : "monopoly_taktak";
+  const S = quoteIdent(schemaName);
 
-  if (requireMongo && !uri) {
-    throw new Error("MONGODB_URI es obligatorio cuando REQUIRE_MONGO=true");
+  if (requireDatabase && !databaseUrl) {
+    throw new Error("DATABASE_URL es obligatorio cuando REQUIRE_DATABASE=true");
   }
-  if (!uri && process.env.NODE_ENV === "production") {
-    console.warn("Sin MONGODB_URI: cuentas y minado viven en memoria y se pierden al reiniciar.");
+  if (!databaseUrl && process.env.NODE_ENV === "production") {
+    console.warn("Sin DATABASE_URL: cuentas y minado viven en memoria y se pierden al reiniciar.");
   }
 
-  async function collection() {
+  async function getPool() {
+    if (pool) return pool;
+    if (!databaseUrl) return null;
+    const candidate = new Pool({
+      connectionString: databaseUrl,
+      ssl: databaseSsl ? { rejectUnauthorized: false } : false,
+      max: 5,
+    });
+    await candidate.query(`CREATE SCHEMA IF NOT EXISTS ${S}`);
+    await candidate.query(`CREATE TABLE IF NOT EXISTS ${S}.users (
+      email TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      salt TEXT NOT NULL,
+      hash TEXT NOT NULL,
+      role TEXT NOT NULL,
+      created_at BIGINT NOT NULL
+    )`);
+    await candidate.query(`CREATE TABLE IF NOT EXISTS ${S}.sessions (
+      token TEXT PRIMARY KEY,
+      email TEXT NOT NULL,
+      exp BIGINT NOT NULL
+    )`);
+    await candidate.query(`CREATE TABLE IF NOT EXISTS ${S}.wallets (
+      email TEXT PRIMARY KEY,
+      balance INTEGER NOT NULL DEFAULT 0,
+      mined INTEGER NOT NULL DEFAULT 0,
+      fee_paid INTEGER NOT NULL DEFAULT 0,
+      last_mine BIGINT NOT NULL DEFAULT 0,
+      ledger JSONB NOT NULL DEFAULT '[]'::jsonb
+    )`);
+    await candidate.query(`CREATE TABLE IF NOT EXISTS ${S}.scores (
+      id BIGSERIAL PRIMARY KEY,
+      name TEXT NOT NULL,
+      net_worth INTEGER NOT NULL,
+      turns INTEGER NOT NULL,
+      players INTEGER NOT NULL,
+      at TIMESTAMPTZ NOT NULL DEFAULT now()
+    )`);
+    await candidate.query(
+      `CREATE INDEX IF NOT EXISTS scores_net_worth_idx ON ${S}.scores (net_worth DESC, turns ASC)`
+    );
+    pool = candidate;
+    return pool;
+  }
+
+  async function scoreStore() {
     if (scores) return scores;
-    if (!uri) return null;
-    client = new MongoClient(uri, { serverSelectionTimeoutMS: 8000 });
-    await client.connect();
-    const col = client.db(dbName).collection("scores");
-    await col.createIndex({ netWorth: -1 });
-    scores = col;
+    const p = await getPool();
+    if (!p) return null;
+    scores = postgresScoreStore(p, schemaName);
     return scores;
   }
 
   async function accountStore() {
     if (accounts) return accounts;
-    if (!uri) {
+    const p = await getPool();
+    if (!p) {
       accounts = memoryBackend();
       return accounts;
     }
-    client = new MongoClient(uri, { serverSelectionTimeoutMS: 8000 });
-    await client.connect();
-    accounts = mongoBackend(client.db(dbName));
+    accounts = postgresBackend(p, schemaName);
     return accounts;
   }
 
@@ -363,12 +501,12 @@ export function createServer({
 
     // Render usa esta ruta para saber si la instancia está viva.
     if (pathname === "/health") {
-      const backendKind = accounts?.kind || (uri ? "mongo" : "memory");
+      const backendKind = accounts?.kind || (databaseUrl ? "postgres" : "memory");
       return send(res, 200, {
         ok: true,
         backend: backendKind,
-        persistent: backendKind === "mongo",
-        leaderboard: Boolean(uri || store),
+        persistent: backendKind === "postgres",
+        leaderboard: Boolean(databaseUrl || store),
       });
     }
 
@@ -553,14 +691,10 @@ export function createServer({
     if (pathname === "/api/leaderboard") {
       if (req.method !== "GET") return send(res, 405, { error: "método no permitido" });
       try {
-        const col = await collection();
-        if (!col) return send(res, 503, { error: "clasificación no configurada" });
+        const store = await scoreStore();
+        if (!store) return send(res, 503, { error: "clasificación no configurada" });
         const limit = clampLimit(searchParams.get("limit"));
-        const rows = await col
-          .find({}, { projection: { _id: 0, name: 1, netWorth: 1, turns: 1, players: 1 } })
-          .sort({ netWorth: -1, turns: 1 })
-          .limit(limit)
-          .toArray();
+        const rows = await store.topScores(limit);
         return send(res, 200, { scores: rows });
       } catch {
         return send(res, 500, { error: "error al consultar la clasificación" });
@@ -585,9 +719,9 @@ export function createServer({
       const check = validateScore(parsed);
       if (check.error) return send(res, 400, { error: check.error });
       try {
-        const col = await collection();
-        if (!col) return send(res, 503, { error: "clasificación no configurada" });
-        await col.insertOne({ ...check.value, at: new Date() });
+        const store = await scoreStore();
+        if (!store) return send(res, 503, { error: "clasificación no configurada" });
+        await store.addScore(check.value);
         return send(res, 201, { ok: true });
       } catch {
         return send(res, 500, { error: "no se pudo guardar la puntuación" });
@@ -598,7 +732,11 @@ export function createServer({
     return send(res, 405, { error: "método no permitido" });
   });
 
-  server.on("close", () => client?.close().catch(() => {}));
+  server.ready = getPool().catch((error) => {
+    console.error("No se pudo conectar a PostgreSQL:", error.message);
+    throw error;
+  });
+  server.on("close", () => pool?.end().catch(() => {}));
   return server;
 }
 
@@ -607,12 +745,17 @@ const isMain =
 
 if (isMain) {
   const port = Number(process.env.PORT || 3000);
-  createServer().listen(port, () => {
-    console.log(`Monopolygon en http://localhost:${port}`);
-    console.log(
-      process.env.MONGODB_URI
-        ? "Clasificación y cuentas guardadas en MongoDB."
-        : "Sin MONGODB_URI: clasificación desactivada y cuentas en memoria."
-    );
-  });
+  const server = createServer();
+  server.ready
+    .then(() => {
+      server.listen(port, () => {
+        console.log(`Monopolygon en http://localhost:${port}`);
+        console.log(
+          process.env.DATABASE_URL
+            ? "Clasificación y cuentas guardadas en PostgreSQL."
+            : "Sin DATABASE_URL: clasificación desactivada y cuentas en memoria."
+        );
+      });
+    })
+    .catch(() => process.exit(1));
 }

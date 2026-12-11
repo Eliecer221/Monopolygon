@@ -15,9 +15,6 @@
     "test:mineria": "node test/mineria.mjs",
     "test:contract": "node test/contract.mjs"
   },
-  "dependencies": {
-    "mongodb": "^6.10.0"
-  },
   "devDependencies": {
     "jsdom": "^25.0.1",
     "solc": "^0.8.26"
@@ -28,5 +25,8 @@
     "tablero",
     "tak-tak"
   ],
-  "license": "MIT"
+  "license": "MIT",
+  "dependencies": {
+    "pg": "^8.23.1"
+  }
 }

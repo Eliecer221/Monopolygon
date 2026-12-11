@@ -2,7 +2,7 @@
 #
 # Con este archivo, en Render basta con "New > Blueprint" y elegir este
 # repositorio: el servicio, el comando de arranque y la ruta de salud ya
-# vienen definidos. Solo hay que rellenar MONGODB_URI cuando Render lo pida.
+# vienen definidos. Solo hay que rellenar DATABASE_URL cuando Render lo pida.
 
 services:
   - type: web
@@ -18,10 +18,14 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "22"
-      - key: MONGODB_DB
+      - key: DATABASE_SCHEMA
         value: monopoly_taktak
+      - key: DATABASE_SSL
+        value: "false"
+      - key: REQUIRE_DATABASE
+        value: "true"
       # Se introduce en el panel de Render, nunca en el repositorio.
-      - key: MONGODB_URI
+      - key: DATABASE_URL
         sync: false
       # Necesario para registrar la cuenta admin; sin él, ese registro se rechaza.
       - key: ADMIN_TOKEN
