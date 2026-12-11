@@ -8,7 +8,8 @@ services:
   - type: web
     name: monopoly-tak-tak
     runtime: node
-    plan: free
+    # Starter mantiene la instancia siempre activa; el plan free se duerme por inactividad.
+    plan: starter
     region: oregon
     branch: main
     buildCommand: npm install
