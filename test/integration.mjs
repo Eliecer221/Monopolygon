@@ -10,24 +10,20 @@ const assert = (cond, msg) => {
   if (!cond) throw new Error(msg);
 };
 
-// Almacén en memoria con la misma forma que la colección de MongoDB.
+// Almacén en memoria con la misma interfaz que PostgreSQL.
 function memoryStore() {
   const rows = [];
   return {
     rows,
-    createIndex: async () => {},
-    insertOne: async (doc) => {
-      rows.push(doc);
-      return { insertedId: rows.length };
+    async addScore(entry) {
+      rows.push({ ...entry, at: new Date() });
     },
-    find: () => ({
-      sort: () => ({
-        limit: (n) => ({
-          toArray: async () =>
-            [...rows].sort((a, b) => b.netWorth - a.netWorth).slice(0, n),
-        }),
-      }),
-    }),
+    async topScores(limit) {
+      return [...rows]
+        .sort((a, b) => b.netWorth - a.netWorth || a.turns - b.turns)
+        .slice(0, limit)
+        .map(({ name, netWorth, turns, players }) => ({ name, netWorth, turns, players }));
+    },
   };
 }
 
