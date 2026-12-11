@@ -84,8 +84,18 @@ PostgreSQL.
 - 20% de cada minado a la caja de administración (`adminBox`) y 80% al jugador.
 - Enfriamiento de 60 segundos, tope de 21.000.000 MPOLY y pausa de emergencia.
 
-Se verifica compilando con `npm run test:contract` (solc 0.8.26) y se despliega en Polygon
-con cualquier herramienta de tu elección pasando el suministro inicial al constructor.
+Se valida con `npm run test:contract` (compilación, ABI y tamaño) y
+`npm run test:contract-runtime` (EVM local: minado 80/20, enfriamiento, pausa, caja,
+multiplicadores, administrador y ERC-20). El informe está en [AUDIT.md](AUDIT.md).
+
+Para probar en Polygon Amoy:
+
+```bash
+PRIVATE_KEY=0x... INITIAL_SUPPLY=1000000 npm run deploy:contract
+```
+
+El script guarda la dirección en `deployments/amoy.json`. No despliegues en mainnet
+hasta completar una auditoría independiente y la revisión legal del token.
 
 ### Seguridad y producción
 
@@ -171,11 +181,11 @@ test/integration.mjs  Pruebas de integración de extremo a extremo
 El repositorio incluye `render.yaml`, así que el despliegue es casi automático:
 
 1. Entra en <https://render.com> y crea una cuenta (puedes entrar con GitHub).
-2. Pulsa **New → Blueprint** y elige el repositorio `Monopoly-Tak-Tak-`.
+2. Pulsa **New → Blueprint** y elige el repositorio `Eliecer221/Monopolygon`.
 3. Render lee `render.yaml` y pide el valor de `DATABASE_URL`. Pega ahí la cadena de
    conexión de PostgreSQL (la misma que usas en local). No la escribas en el repositorio.
 4. Pulsa **Apply**. Cuando termine, tendrás una URL del tipo
-   `https://monopoly-tak-tak.onrender.com`.
+   `https://monopoly-tak-tak-prod.onrender.com`.
 
 La app arranca con `npm start`, expone `/health` para la comprobación de vida y sirve
 el juego y la clasificación en el mismo dominio, así que no hace falta configurar nada
@@ -191,7 +201,7 @@ Si prefieres crearlo a mano: **New → Web Service**, conecta el repositorio y u
 
 En el plan gratuito la instancia se **duerme tras unos 15 minutos sin visitas**; la
 primera visita después tarda unos 30–60 segundos en responder. Es normal y no afecta
-a los datos: las puntuaciones siguen en Atlas.
+a los datos: las puntuaciones siguen en PostgreSQL.
 
 ## 📄 Licencia
 
