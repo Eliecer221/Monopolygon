@@ -135,11 +135,13 @@ export async function currentUser() {
   return user ? publicUser(user) : null;
 }
 
-export async function register({ email, name, password }) {
+export async function register({ email, name, password, adminToken }) {
   if ((await mode()) === "server") {
+    const body = { email, name, password };
+    if (adminToken) body.adminToken = adminToken;
     const data = await api("/api/auth/register", {
       method: "POST",
-      body: JSON.stringify({ email, name, password }),
+      body: JSON.stringify(body),
     });
     return data.user;
   }

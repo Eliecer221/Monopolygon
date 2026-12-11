@@ -17,6 +17,8 @@ const nameField = el("name-field");
 const nameInput = el("name");
 const emailInput = el("email");
 const passwordInput = el("password");
+const adminTokenField = el("admin-token-field");
+const adminTokenInput = el("admin-token");
 const submitButton = el("submit");
 const msg = el("msg");
 const tabLogin = el("tab-login");
@@ -29,6 +31,12 @@ function say(text, kind = "") {
   msg.dataset.kind = kind;
 }
 
+function syncAdminToken() {
+  const isAdmin = tab === "register" && emailInput.value.trim().toLowerCase() === ADMIN_EMAIL;
+  adminTokenField.hidden = !isAdmin;
+  if (!isAdmin) adminTokenInput.value = "";
+}
+
 function selectTab(next) {
   tab = next;
   const isRegister = tab === "register";
@@ -38,6 +46,7 @@ function selectTab(next) {
   nameInput.required = isRegister;
   passwordInput.autocomplete = isRegister ? "new-password" : "current-password";
   submitButton.textContent = isRegister ? "Crear cuenta" : "Entrar";
+  syncAdminToken();
   say("");
 }
 
@@ -72,6 +81,7 @@ async function refresh() {
 
 tabLogin.addEventListener("click", () => selectTab("login"));
 tabRegister.addEventListener("click", () => selectTab("register"));
+emailInput.addEventListener("input", syncAdminToken);
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -83,8 +93,12 @@ form.addEventListener("submit", async (event) => {
       password: passwordInput.value,
       name: nameInput.value,
     };
+    if (tab === "register" && emailInput.value.trim().toLowerCase() === ADMIN_EMAIL) {
+      payload.adminToken = adminTokenInput.value;
+    }
     const user = tab === "register" ? await register(payload) : await login(payload);
     form.reset();
+    syncAdminToken();
     await showSession(user);
     say("");
   } catch (error) {

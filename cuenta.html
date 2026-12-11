@@ -47,6 +47,9 @@
         <label>Contraseña
           <input id="password" name="password" type="password" autocomplete="current-password" required minlength="8" placeholder="Mínimo 8 caracteres">
         </label>
+        <label id="admin-token-field" hidden>Token de administración
+          <input id="admin-token" name="adminToken" type="password" autocomplete="off" placeholder="Solo para la cuenta admin">
+        </label>
         <button class="primary" id="submit" type="submit">Entrar</button>
         <p id="msg" class="msg" role="status" aria-live="polite"></p>
       </form>
