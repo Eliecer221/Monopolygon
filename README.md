@@ -94,8 +94,10 @@ Para probar en Polygon Amoy:
 PRIVATE_KEY=0x... INITIAL_SUPPLY=1000000 npm run deploy:contract
 ```
 
-El script guarda la dirección en `deployments/amoy.json`. No despliegues en mainnet
-hasta completar una auditoría independiente y la revisión legal del token.
+El script guarda la dirección en `deployments/amoy.json`. Usa por defecto el RPC público
+`https://polygon-amoy-bor-rpc.publicnode.com`; si prefieres otro, define `RPC_URL`.
+No despliegues en mainnet hasta completar una auditoría independiente y la revisión
+legal del token.
 
 ### Seguridad y producción
 

@@ -7,7 +7,7 @@ import path from "node:path";
 import solc from "solc";
 import { ethers } from "ethers";
 
-const rpcUrl = process.env.RPC_URL || "https://rpc-amoy.polygon.technology";
+const rpcUrl = process.env.RPC_URL || "https://polygon-amoy-bor-rpc.publicnode.com";
 const privateKey = process.env.PRIVATE_KEY;
 const initialSupply = process.env.INITIAL_SUPPLY || "0";
 const outputFile = process.env.OUTPUT_FILE || "deployments/amoy.json";
