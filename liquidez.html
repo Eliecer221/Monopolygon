@@ -52,6 +52,7 @@
         <button class="primary" id="add-lp" type="button" disabled>Añadir LP a MetaMask</button>
       </div>
       <p id="status" class="msg" role="status" aria-live="polite"></p>
+      <p class="hint">Lista pública de tokens: <a href="tokenlist.json">tokenlist.json</a> · <a href="lock.html">bloquear LP</a></p>
     </section>
 
     <section class="card">
@@ -95,6 +96,14 @@
         un pool pequeño tiene mucho deslizamiento. Empieza con una cantidad que puedas
         permitirte y no pongas todos tus MPOLY de golpe.</p>
     </section>
+    <section class="card">
+      <h2>Bloquea los LP</h2>
+      <p>Después de crear el pool, bloquea los tokens LP en un locker inmutable. Es la prueba
+        de que la liquidez no se retira antes de la fecha y ayuda a que wallets y agregadores
+        dejen de marcar el token como riesgo.</p>
+      <p><a href="lock.html" style="display:inline-block;padding:13px 18px;border-radius:999px;background:var(--brown);color:#fff;font-weight:700;text-decoration:none">Bloquear LP</a></p>
+    </section>
+
   </main>
 
   <script src="js/config.js"></script>

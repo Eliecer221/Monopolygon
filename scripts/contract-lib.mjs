@@ -14,6 +14,9 @@ export const MINING_CONTRACT_FILE = fileURLToPath(
 export const MINING_V2_CONTRACT_FILE = fileURLToPath(
   new URL("../contracts/MonopolygonMiningV2.sol", import.meta.url)
 );
+export const LIQUIDITY_LOCK_FILE = fileURLToPath(
+  new URL("../contracts/LiquidityLock.sol", import.meta.url)
+);
 
 async function compileSolidity(file, contractName, { evmVersion } = {}) {
   const source = await fs.readFile(file, "utf8");
@@ -52,6 +55,10 @@ export async function compileMiningContract(options = {}) {
 
 export async function compileMiningV2Contract(options = {}) {
   return compileSolidity(MINING_V2_CONTRACT_FILE, "MonopolygonMiningV2", options);
+}
+
+export async function compileLiquidityLock(options = {}) {
+  return compileSolidity(LIQUIDITY_LOCK_FILE, "LiquidityLock", options);
 }
 
 const PRIVATE_KEY_RE = /^0x[0-9a-fA-F]{64}$/;

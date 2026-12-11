@@ -39,6 +39,8 @@ const NETWORK_NAMES = {
 
 const CLEAN_ROUTES = new Map([
   ["/mineria", "mineria.html"],
+  ["/liquidez", "liquidez.html"],
+  ["/lock", "lock.html"],
   ["/cuenta", "cuenta.html"],
   ["/admin", "admin.html"],
   ["/historia", "historia.html"],
@@ -50,6 +52,7 @@ const CLEAN_ROUTES = new Map([
 
 const DEFAULT_ALLOWED_ORIGINS = [
   "https://monopoly-tak-tak.onrender.com",
+  "https://monopoly-tak-tak-prod.onrender.com",
   "https://eliecer221.github.io",
   "http://localhost:3000",
   "http://127.0.0.1:3000",
