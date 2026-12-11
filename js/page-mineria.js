@@ -96,7 +96,9 @@ async function runMine(worldId, worldName) {
 async function start() {
   const kind = await mode();
   el("modo").textContent =
-    kind === "server" ? "Minado conectado al servidor" : "Minado guardado en este navegador";
+    kind === "server"
+      ? "Minado conectado al servidor"
+      : "Minado local de prueba: no cuenta para el ranking ni para $MPOLY";
   const user = await currentUser();
   if (!user) {
     guest.hidden = false;

@@ -23,3 +23,6 @@ services:
       # Se introduce en el panel de Render, nunca en el repositorio.
       - key: MONGODB_URI
         sync: false
+      # Necesario para registrar la cuenta admin; sin él, ese registro se rechaza.
+      - key: ADMIN_TOKEN
+        sync: false

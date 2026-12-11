@@ -31,6 +31,7 @@ contract Monopolygon {
     event Mined(address indexed player, uint8 indexed worldId, uint256 gross, uint256 fee);
     event AdminChanged(address indexed previousAdmin, address indexed newAdmin);
     event WorldUpdated(uint8 indexed worldId, uint256 multiplierBps);
+    event AdminBoxWithdrawn(address indexed admin, uint256 amount);
 
     modifier onlyAdmin() {
         require(msg.sender == admin, "solo administracion");
@@ -83,12 +84,12 @@ contract Monopolygon {
         lastMine[msg.sender] = block.timestamp;
         adminBox += fee;
         _mint(msg.sender, net);
-        _mint(admin, fee);
+        _mint(address(this), fee);
         emit Mined(msg.sender, worldId, gross, fee);
     }
 
     function setWorldMultiplier(uint8 worldId, uint256 multiplierBps) external onlyAdmin {
-        require(multiplierBps >= 100 && multiplierBps <= 1_000, "multiplicador fuera de rango");
+        require(multiplierBps >= 100 && multiplierBps <= 10_000, "multiplicador fuera de rango");
         worldMultiplierBps[worldId] = multiplierBps;
         emit WorldUpdated(worldId, multiplierBps);
     }
@@ -107,7 +108,8 @@ contract Monopolygon {
     function withdrawAdminBox() external onlyAdmin returns (uint256 amount) {
         amount = adminBox;
         adminBox = 0;
-        _transfer(admin, msg.sender, amount);
+        _transfer(address(this), msg.sender, amount);
+        emit AdminBoxWithdrawn(msg.sender, amount);
     }
 
     function _transfer(address from, address to, uint256 value) internal {

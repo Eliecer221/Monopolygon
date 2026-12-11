@@ -70,10 +70,11 @@ Luego abre <http://localhost:8000> en el navegador.
 | `/api/scores` | POST | Guarda una puntuación |
 | `/health` | GET | Salud del servicio |
 
-La cuenta **eliecerdepablos@gmail.com** recibe el rol `admin` al registrarse: es la única
-que puede abrir el panel de administración. En GitHub Pages no hay servidor, así que las
-cuentas y el minado se guardan en el navegador (modo local); con `npm start` viven en la
-API y en MongoDB.
+La cuenta **eliecerdepablos@gmail.com** es la única con rol `admin`. Para registrarla hay
+que enviar `adminToken` en el cuerpo y el servidor debe tener `ADMIN_TOKEN`; sin token, el
+registro de ese correo se rechaza. En GitHub Pages no hay servidor, así que las cuentas y
+el minado se guardan en el navegador (modo local); con `npm start` viven en la API y en
+MongoDB.
 
 ### Contrato de $MPOLY
 
@@ -86,7 +87,14 @@ API y en MongoDB.
 Se verifica compilando con `npm run test:contract` (solc 0.8.26) y se despliega en Polygon
 con cualquier herramienta de tu elección pasando el suministro inicial al constructor.
 
+### Seguridad y producción
 
+- `ADMIN_TOKEN`: obligatorio para registrar el correo admin. Sin él, el registro admin responde 403.
+- `MONGODB_URI`: obligatorio para persistencia. Sin él, `/health` muestra `backend: "memory"` y `persistent: false`; las cuentas se pierden al reiniciar.
+- `REQUIRE_MONGO=true`: hace que el servidor no arranque sin `MONGODB_URI`.
+- `ALLOWED_ORIGINS`: lista separada por comas para CORS; por defecto Render, GitHub Pages y localhost.
+- Rutas limpias: `/mineria`, `/cuenta`, `/admin`, `/historia`, `/duelos`, `/clasico`, `/arena`, `/hub`.
+- Render free duerme el servicio; para producción usar un plan always-on y backups de MongoDB.
 
 | Ruta | Método | Qué hace |
 | --- | --- | --- |

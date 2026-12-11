@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createServer } from "../server/server.mjs";
 
 const ADMIN = "eliecerdepablos@gmail.com";
-const server = createServer({ uri: "", rateLimit: 1000 });
+const server = createServer({ uri: "", rateLimit: 1000, adminToken: "test-admin-token" });
 await new Promise((resolve) => server.listen(0, resolve));
 const base = `http://127.0.0.1:${server.address().port}`;
 
@@ -122,13 +122,27 @@ try {
   assert.equal(forbidden.status, 403);
   ok("Un jugador no entra al panel de administración");
 
-  const admin = await call("/api/auth/register", {
+  const adminWithoutToken = await call("/api/auth/register", {
     method: "POST",
     body: { email: ADMIN, name: "Eliecer", password: "clave12345" },
   });
+  assert.equal(adminWithoutToken.status, 403);
+  ok("No permite registrar el correo admin sin token");
+
+  const adminWrongToken = await call("/api/auth/register", {
+    method: "POST",
+    body: { email: ADMIN, name: "Eliecer", password: "clave12345", adminToken: "incorrecto" },
+  });
+  assert.equal(adminWrongToken.status, 403);
+  ok("Rechaza un token de administración incorrecto");
+
+  const admin = await call("/api/auth/register", {
+    method: "POST",
+    body: { email: ADMIN, name: "Eliecer", password: "clave12345", adminToken: "test-admin-token" },
+  });
   assert.equal(admin.status, 201);
   assert.equal(admin.data.user.role, "admin");
-  ok(`El correo ${ADMIN} se registra como administrador`);
+  ok(`El correo ${ADMIN} se registra como administrador con token`);
 
   const summary = await call("/api/admin/summary", { cookie: admin.cookie });
   assert.equal(summary.status, 200);
