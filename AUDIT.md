@@ -63,6 +63,51 @@ La carrera de `approve` es una limitación conocida del estándar, no un bug del
 - ERC-20: transfer, approve, transferFrom y rechazos esperados.
 - Tope de 21.000.000 MPOLY.
 
+## Contrato desplegado en Polygon mainnet (V2)
+
+El token lanzado el 2026-12-09 **no** es `Monopolygon.sol`: es
+`MonopolygonMiningV2.sol` (rama `feat/mpoly-v2-liquidity-ui`). La auditoría de las
+secciones anteriores no cubre este contrato.
+
+- Dirección: `0xE8B50Fd0167A405F80964E6f934Ce7cd38a04D7C`
+- Token: `monopolygon (mpoly)`, 18 decimales.
+- Verificado en Polygonscan: sí, con `MonopolygonMiningV2`, solc
+  `v0.8.26+commit.8a97fa7a`, optimizer 200, EVM `cancun`, licencia MIT.
+- Constructor: `reportSigner` inicial `0xE9139bc495155c2aE8934971815490e01A62C677`,
+  suministro 10.000.000, `liquidityBps` 1000 (1.000.000 a
+  `0xb8AE095350e8B141204b4bD61894be08EFed54fc`), halving 31.536.000 s,
+  `rewardFactor` 0,001, tope anual 1.000.000.
+- Estado actual: owner `0xb8AE095350e8B141204b4bD61894be08EFed54fc`,
+  reportSigner `0xcE38e9122196B05AA77f6b731786033749dF52b9`, `paused = false`,
+  suministro 10.000.000, fondo de recompensas 9.000.000, owner 990.000,
+  `paidThisYear = 0`, inicio 2026-12-09.
+
+Slither 0.11.6 sobre V2 solo reporta informativos: `divide-before-multiply` en
+`_rollYear` (cálculo de años completos, correcto), `block.timestamp`, uso de
+`assembly` para recuperar la firma, nombres y variables que podrían ser
+`immutable`. Sin críticos ni altos.
+
+### Riesgos de confianza de V2
+
+1. **Owner EOA:** puede cambiar `reportSigner`, pausar, ajustar
+   `maxRewardPerClaim`/`claimCooldown` y subir `annualMintCap`. Con la clave del
+   owner se puede drenar el fondo de 9.000.000 MPOLY: poner un firmante propio,
+   subir los límites y firmar un vale. Es el riesgo principal.
+2. **ReportSigner EOA:** puede autorizar vales de minería. Si se compromete,
+   puede drenar hasta los límites configurados.
+3. **Carrera de `approve`:** limitación estándar de ERC-20.
+4. `_transfer` no rechaza `from == address(0)`, pero el saldo cero impide que sea
+   explotable.
+
+El contrato no tiene mint público ni función para que el owner retire el fondo
+directamente, y `claimMiningReward` protege contra replay (`usedReports`), vales
+caducados, firma malleable (`s` baja), cooldown, tope por claim, tope anual y
+saldo del fondo. Aun así, la confianza está concentrada en dos EOAs.
+
+Recomendaciones antes de promover el token: multisig o timelock para owner y
+reportSigner, límites conservadores, monitoreo de `MiningClaimed`, plan de
+rotación de claves y auditoría independiente de V2.
+
 ## Despliegue en Polygon Amoy
 
 1. Consigue una wallet de prueba y POL de faucet de Amoy.
