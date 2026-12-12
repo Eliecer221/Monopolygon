@@ -1,0 +1,177 @@
+/* Tema claro/oscuro compartido. Se aplica con <html data-theme="claro|oscuro">. */
+
+body { transition: background-color .2s ease, color .2s ease; }
+
+/* Botón de cambio de tema */
+.tema-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  border: 1px solid #eadccb;
+  background: #fff;
+  color: #241b15;
+  font: 700 12px/1 system-ui, -apple-system, "Segoe UI", sans-serif;
+  min-height: 36px;
+  white-space: nowrap;
+  flex: 0 0 auto;
+  cursor: pointer;
+}
+.tema-btn:hover { filter: brightness(1.06); }
+.tema-btn:focus-visible { outline: 2px solid #f59e0b; outline-offset: 2px; }
+.tema-btn .tema-icon { font-size: 15px; line-height: 1; }
+.tema-btn-fijo { position: fixed; top: 10px; right: 10px; z-index: 120; }
+.top .tema-btn, header .tema-btn { margin-left: auto; }
+html[data-theme="oscuro"] .tema-btn { background: #241d18; color: #f2dfd6; border-color: #3a2f27; }
+
+/* ---------- Juego clásico: modo claro ---------- */
+html[data-theme="claro"] {
+  --bg: #f6f1e7;
+  --bg-2: #fffaf2;
+  --panel: rgba(255, 255, 255, 0.94);
+  --panel-2: rgba(255, 255, 255, 0.99);
+  --line: rgba(43, 33, 27, 0.14);
+  --text: #241b15;
+  --muted: #6b5a4e;
+  --shadow: 0 18px 40px rgba(43, 33, 27, 0.12);
+}
+html[data-theme="claro"] body {
+  background:
+    radial-gradient(1200px 700px at 15% -10%, rgba(124, 92, 255, 0.08), transparent 60%),
+    radial-gradient(900px 600px at 95% 0%, rgba(255, 95, 109, 0.06), transparent 55%),
+    radial-gradient(900px 700px at 50% 110%, rgba(53, 208, 127, 0.06), transparent 60%),
+    var(--bg);
+  color: var(--text);
+}
+html[data-theme="claro"] .board {
+  background: linear-gradient(160deg, #fffaf2, #f1e7d8 60%), var(--bg-2);
+  border-color: var(--line);
+}
+html[data-theme="claro"] .space,
+html[data-theme="claro"] .dice,
+html[data-theme="claro"] .deck-chip {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(43, 33, 27, 0.14);
+  color: var(--text);
+}
+html[data-theme="claro"] .board-center { border-color: rgba(43, 33, 27, 0.14); }
+html[data-theme="claro"] .ghost-btn,
+html[data-theme="claro"] .mini-btn,
+html[data-theme="claro"] .segmented button,
+html[data-theme="claro"] .action-btn:not(.primary) {
+  background: rgba(0, 0, 0, 0.04);
+  color: var(--text);
+}
+html[data-theme="claro"] .action-btn.primary {
+  background: linear-gradient(135deg, var(--accent), #ffb03a);
+  color: #1a1204;
+  border-color: transparent;
+}
+html[data-theme="claro"] .actions {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.86), rgba(255, 248, 240, 0.98));
+  border-top-color: var(--line);
+}
+html[data-theme="claro"] .ghost-btn:hover,
+html[data-theme="claro"] .mini-btn:hover,
+html[data-theme="claro"] .action-btn:hover:not(:disabled) { background: rgba(0, 0, 0, 0.08); }
+html[data-theme="claro"] .ghost-btn.danger { color: #b91c1c; }
+html[data-theme="claro"] .log li { color: var(--muted); background: rgba(0, 0, 0, 0.03); }
+html[data-theme="claro"] .overlay { background: rgba(43, 33, 27, 0.45); }
+html[data-theme="claro"] .modal {
+  background: linear-gradient(160deg, #fffdf9, #f6ecdd);
+  border-color: var(--line);
+}
+html[data-theme="claro"] .pc-row input[type="text"],
+html[data-theme="claro"] .pc-row select {
+  background: #fff;
+  color: var(--text);
+  border-color: var(--line);
+}
+html[data-theme="claro"] .pc-row select option { background: #fff; }
+html[data-theme="claro"] .prop-card .pc-body { background: rgba(0, 0, 0, 0.03); }
+html[data-theme="claro"] .toast { background: rgba(255, 255, 255, 0.98); color: var(--text); border-color: var(--line); }
+
+/* ---------- Cuenta, minería y admin: modo oscuro ---------- */
+html[data-theme="oscuro"] {
+  --bg: #14100d;
+  --card: #1f1915;
+  --line: #3a2f27;
+  --ink: #f2e7dc;
+  --muted: #b8a696;
+  --brown: #f59e0b;
+  --gold: #fbbf24;
+  --teal: #2dd4bf;
+  --good: #4ade80;
+  --bad: #f87171;
+}
+html[data-theme="oscuro"] body { background: var(--bg); color: var(--ink); }
+html[data-theme="oscuro"] .top {
+  background: rgba(20, 16, 13, 0.94);
+  border-bottom-color: var(--line);
+}
+html[data-theme="oscuro"] .back { background: var(--card); color: var(--gold); border-color: var(--line); }
+html[data-theme="oscuro"] .back:hover { background: #2a221c; }
+html[data-theme="oscuro"] input,
+html[data-theme="oscuro"] select,
+html[data-theme="oscuro"] textarea {
+  background: #241d18 !important;
+  color: var(--ink) !important;
+  border-color: var(--line) !important;
+}
+html[data-theme="oscuro"] .actions a.solid,
+html[data-theme="oscuro"] .tabs button[aria-selected="true"] { color: #14100d; }
+html[data-theme="oscuro"] .hint,
+html[data-theme="oscuro"] .top p { color: var(--muted); }
+
+/* ---------- Hub, duelos, historia y arena (Tailwind): modo oscuro ---------- */
+html[data-theme="oscuro"] body { background-color: #1B110C !important; color: #F2DFD6 !important; }
+html[data-theme="oscuro"] .bg-light-surface,
+html[data-theme="oscuro"] .bg-light-background,
+html[data-theme="oscuro"] .hover\:bg-light-surface:hover { background-color: #1B110C !important; }
+html[data-theme="oscuro"] .bg-light-surface-container-lowest { background-color: #150C08 !important; }
+html[data-theme="oscuro"] .bg-light-surface-container-low,
+html[data-theme="oscuro"] .hover\:bg-light-surface-container-low:hover { background-color: #231914 !important; }
+html[data-theme="oscuro"] .bg-light-surface-container { background-color: #281D18 !important; }
+html[data-theme="oscuro"] .bg-light-surface-container-high { background-color: #332822 !important; }
+html[data-theme="oscuro"] .bg-light-surface-container-highest { background-color: #3E322C !important; }
+html[data-theme="oscuro"] .bg-light-surface-variant { background-color: #564338 !important; }
+html[data-theme="oscuro"] .text-light-on-surface,
+html[data-theme="oscuro"] .text-light-on-background { color: #F2DFD6 !important; }
+html[data-theme="oscuro"] .text-light-on-surface-variant { color: #DDC1B3 !important; }
+html[data-theme="oscuro"] .text-light-primary { color: #FFB68E !important; }
+html[data-theme="oscuro"] .text-light-on-primary { color: #FFF1EB !important; }
+html[data-theme="oscuro"] .text-light-on-primary-container { color: #FFF1EB !important; }
+html[data-theme="oscuro"] .text-light-secondary { color: #6BD8CB !important; }
+html[data-theme="oscuro"] .text-light-tertiary { color: #9FCAFF !important; }
+html[data-theme="oscuro"] .border-light-outline-variant { border-color: #564338 !important; }
+html[data-theme="oscuro"] .border-light-outline { border-color: #A48C7F !important; }
+html[data-theme="oscuro"] .bg-light-primary,
+html[data-theme="oscuro"] .bg-light-primary-container,
+html[data-theme="oscuro"] .hover\:bg-light-primary-container:hover { background-color: #B45309 !important; }
+html[data-theme="oscuro"] .bg-light-secondary-container { background-color: #29A195 !important; }
+html[data-theme="oscuro"] .text-light-on-secondary-container { color: #001D1A !important; }
+html[data-theme="oscuro"] .bg-light-secondary { background-color: #6BD8CB !important; }
+html[data-theme="oscuro"] .text-light-on-secondary { color: #003732 !important; }
+html[data-theme="oscuro"] .bg-light-tertiary-container { background-color: #0072C0 !important; }
+html[data-theme="oscuro"] .text-light-on-tertiary-container { color: #EEF3FF !important; }
+html[data-theme="oscuro"] .bg-light-error-container { background-color: #93000A !important; }
+html[data-theme="oscuro"] .text-light-error { color: #FFB4AB !important; }
+
+/* ---------- Barra superior de la app (index.html): modo claro ---------- */
+html[data-theme="claro"] {
+  --bar: #fff8f0;
+  --bar-2: #fffdf9;
+  --text: #241b15;
+  --muted: #6b5a4e;
+}
+html[data-theme="claro"] #appbar {
+  border-bottom-color: rgba(245, 158, 11, 0.35);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+}
+html[data-theme="claro"] #app { background: #fff8f0; }
+
+@media (max-width: 380px) {
+  .tema-btn { padding: 8px 10px; }
+  .tema-btn .tema-label { display: none; }
+}
