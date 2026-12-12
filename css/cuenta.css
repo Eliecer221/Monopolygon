@@ -226,3 +226,23 @@ td { font-variant-numeric: tabular-nums; }
 .auto input { width: 20px; height: 20px; margin: 0; flex: 0 0 auto; }
 
 [hidden] { display: none !important; }
+
+/* Vista móvil: la columna del grid puede encogerse y los textos largos
+   (direcciones, hashes) parten en vez de empujar la página. */
+main { grid-template-columns: minmax(0, 1fr); }
+.card, .row, .row strong, .hero { min-width: 0; }
+.row strong { overflow-wrap: anywhere; }
+
+@media (max-width: 620px) {
+  main { padding: 14px 12px calc(40px + env(safe-area-inset-bottom)); }
+  .top { padding: 10px 12px; }
+  .top h1 { font-size: 18px; }
+  .card { padding: 14px; }
+  .stats { grid-template-columns: 1fr; }
+  .worlds { grid-template-columns: 1fr; }
+  .actions { gap: 6px; }
+  .actions a, .actions button { flex: 1 1 100%; justify-content: center; text-align: center; min-height: 44px; }
+  .ledger div { flex-wrap: wrap; }
+  li, li strong, code, pre { overflow-wrap: anywhere; }
+  ul, ol { padding-left: 18px; }
+}
