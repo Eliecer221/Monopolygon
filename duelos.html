@@ -150,6 +150,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
   <link rel="icon" type="image/png" sizes="32x32" href="images/mpoly-logo-256.png">
   <link rel="apple-touch-icon" href="images/mpoly-logo-256.png">
+  <link rel="stylesheet" href="css/tema.css">
+  <script src="js/theme.js"></script>
 </head>
 <body class="bg-light-surface text-light-on-surface font-body antialiased">
 
@@ -423,7 +425,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   [data-stitch-vh] { padding-left: 12px !important; padding-right: 12px !important; }
   header { flex-wrap: wrap !important; }
   header > div { min-width: 0 !important; }
-  header > div:last-child { width: 100% !important; flex-wrap: wrap !important; }
+  header > div:nth-child(2) { width: 100% !important; flex-wrap: wrap !important; }
   .grid-cols-3 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
   .grid-cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
   .text-headline-lg { font-size: 20px !important; line-height: 1.3 !important; }
