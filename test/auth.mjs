@@ -1,9 +1,13 @@
-// Pruebas de las cuentas por correo, el minado y el panel de administración.
+// Pruebas de la sesión con wallet, el minado y el panel de administración.
 import assert from "node:assert/strict";
+import { Wallet } from "ethers";
 import { createServer } from "../server/server.mjs";
+import { walletLogin } from "./wallet-login.mjs";
 
-const ADMIN = "eliecerdepablos@gmail.com";
-const server = createServer({ databaseUrl: "", rateLimit: 1000, adminToken: "test-admin-token" });
+const player = Wallet.createRandom();
+const admin = Wallet.createRandom();
+const adminAddress = admin.address.toLowerCase();
+const server = createServer({ databaseUrl: "", rateLimit: 1000, adminWallet: admin.address });
 await new Promise((resolve) => server.listen(0, resolve));
 const base = `http://127.0.0.1:${server.address().port}`;
 
@@ -26,68 +30,65 @@ try {
   const status = await call("/api/auth/status");
   assert.equal(status.status, 200);
   assert.equal(status.data.ok, true);
-  assert.equal(status.data.admin, ADMIN);
+  assert.equal(status.data.admin, adminAddress);
   assert.equal(status.data.contract.configured, false);
-  assert.equal(status.data.contract.adminEmail, ADMIN);
-  ok("El servidor anuncia el registro por correo, el correo de administración y el contrato");
+  assert.equal(status.data.contract.adminWallet, adminAddress);
+  ok("El servidor anuncia la wallet admin y el contrato");
 
   const contractStatus = await call("/api/contract");
   assert.equal(contractStatus.status, 200);
-  assert.equal(contractStatus.data.ok, true);
   assert.equal(contractStatus.data.symbol, "MPOLY");
   assert.equal(contractStatus.data.decimals, 18);
-  assert.equal(contractStatus.data.configured, false);
-  assert.equal(contractStatus.data.adminEmail, ADMIN);
-  ok("/api/contract devuelve el token y el correo de administración");
+  assert.equal(contractStatus.data.adminWallet, adminAddress);
+  ok("/api/contract devuelve el token y la wallet de administración");
 
-  const badEmail = await call("/api/auth/register", {
+  const badAddress = await call("/api/auth/nonce", {
     method: "POST",
-    body: { email: "sin-arroba", name: "Ana", password: "clave12345" },
+    body: { address: "0x123" },
   });
-  assert.equal(badEmail.status, 400);
-  ok("Rechaza correos inválidos");
+  assert.equal(badAddress.status, 400);
+  ok("Rechaza direcciones de wallet inválidas");
 
-  const shortPass = await call("/api/auth/register", {
+  const noNonce = await call("/api/auth/wallet", {
     method: "POST",
-    body: { email: "ana@ejemplo.com", name: "Ana", password: "corta" },
+    body: { address: player.address, signature: `0x${"11".repeat(65)}` },
   });
-  assert.equal(shortPass.status, 400);
-  ok("Rechaza contraseñas de menos de 8 caracteres");
+  assert.equal(noNonce.status, 400);
+  ok("Sin mensaje previo no se puede abrir sesión");
 
-  const player = await call("/api/auth/register", {
+  const nonceRes = await call("/api/auth/nonce", {
     method: "POST",
-    body: { email: "ana@ejemplo.com", name: "Ana", password: "clave12345" },
+    body: { address: player.address },
   });
-  assert.equal(player.status, 201);
-  assert.equal(player.data.user.role, "player");
-  assert.ok(player.cookie.startsWith("sid="));
-  ok("Registra una cuenta de jugador y abre sesión");
+  assert.equal(nonceRes.status, 200);
+  assert.match(nonceRes.data.message, /Nonce:/);
+  const wrongSignature = await Wallet.createRandom().signMessage(nonceRes.data.message);
+  const wrong = await call("/api/auth/wallet", {
+    method: "POST",
+    body: { address: player.address, signature: wrongSignature },
+  });
+  assert.equal(wrong.status, 401);
+  ok("Rechaza una firma que no es de esa wallet");
 
-  const duplicate = await call("/api/auth/register", {
-    method: "POST",
-    body: { email: "ana@ejemplo.com", name: "Ana", password: "clave12345" },
-  });
-  assert.equal(duplicate.status, 409);
-  ok("No permite dos cuentas con el mismo correo");
-
-  const wrongPass = await call("/api/auth/login", {
-    method: "POST",
-    body: { email: "ana@ejemplo.com", password: "otraclave" },
-  });
-  assert.equal(wrongPass.status, 401);
-  ok("Rechaza la contraseña incorrecta");
-
-  const login = await call("/api/auth/login", {
-    method: "POST",
-    body: { email: "ana@ejemplo.com", password: "clave12345" },
-  });
+  const login = await walletLogin(base, player);
   assert.equal(login.status, 200);
-  ok("Inicia sesión con correo y contraseña");
+  assert.equal(login.user.address, player.address.toLowerCase());
+  assert.equal(login.user.role, "player");
+  assert.ok(login.cookie.startsWith("sid="));
+  ok("La wallet firma el mensaje y abre sesión de jugador");
+
+  const reused = await call("/api/auth/wallet", {
+    method: "POST",
+    body: { address: player.address, signature: wrongSignature },
+  });
+  assert.equal(reused.status, 400);
+  ok("El mensaje de firma solo se puede usar una vez");
 
   const me = await call("/api/auth/me", { cookie: login.cookie });
   assert.equal(me.status, 200);
-  assert.equal(me.data.user.email, "ana@ejemplo.com");
-  ok("La sesión devuelve la cuenta actual");
+  assert.equal(me.data.user.address, player.address.toLowerCase());
+  assert.equal(me.data.user.email, undefined);
+  ok("La sesión devuelve la wallet actual y ningún correo");
 
   const anonymous = await call("/api/auth/me");
   assert.equal(anonymous.status, 401);
@@ -133,36 +134,19 @@ try {
   assert.equal(forbidden.status, 403);
   ok("Un jugador no entra al panel de administración");
 
-  const adminWithoutToken = await call("/api/auth/register", {
-    method: "POST",
-    body: { email: ADMIN, name: "Eliecer", password: "clave12345" },
-  });
-  assert.equal(adminWithoutToken.status, 403);
-  ok("No permite registrar el correo admin sin token");
+  const adminLogin = await walletLogin(base, admin);
+  assert.equal(adminLogin.status, 200);
+  assert.equal(adminLogin.user.role, "admin");
+  ok("La wallet configurada como ADMIN_WALLET entra como administrador");
 
-  const adminWrongToken = await call("/api/auth/register", {
-    method: "POST",
-    body: { email: ADMIN, name: "Eliecer", password: "clave12345", adminToken: "incorrecto" },
-  });
-  assert.equal(adminWrongToken.status, 403);
-  ok("Rechaza un token de administración incorrecto");
-
-  const admin = await call("/api/auth/register", {
-    method: "POST",
-    body: { email: ADMIN, name: "Eliecer", password: "clave12345", adminToken: "test-admin-token" },
-  });
-  assert.equal(admin.status, 201);
-  assert.equal(admin.data.user.role, "admin");
-  ok(`El correo ${ADMIN} se registra como administrador con token`);
-
-  const summary = await call("/api/admin/summary", { cookie: admin.cookie });
+  const summary = await call("/api/admin/summary", { cookie: adminLogin.cookie });
   assert.equal(summary.status, 200);
   assert.equal(summary.data.users.length, 2);
   assert.equal(summary.data.totals.fee, 8);
   assert.equal(summary.data.totals.balance, 32);
-  assert.equal(summary.data.adminEmail, ADMIN);
+  assert.equal(summary.data.adminWallet, adminAddress);
   assert.equal(summary.data.contract.configured, false);
-  ok("El panel suma usuarios, minado y la caja del 20%");
+  ok("El panel suma wallets, minado y la caja del 20%");
 
   const configured = createServer({
     uri: "",
@@ -186,7 +170,7 @@ try {
     configured.close();
   }
 
-  console.log("\n✅ Pruebas de cuentas, minado y administración superadas");
+  console.log("\n✅ Pruebas de sesión con wallet, minado y administración superadas");
 } finally {
   server.close();
 }

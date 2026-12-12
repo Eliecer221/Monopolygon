@@ -14,6 +14,7 @@ import path from "node:path";
 import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { Pool } from "pg";
+import { verifyMessage } from "ethers";
 import { ADMIN_EMAIL, COOLDOWN_MS, MAX_LEDGER, rewardFor } from "../js/mundos.js";
 import { createMailer } from "./mailer.mjs";
 import { loadEnv } from "./load-env.mjs";
@@ -29,6 +30,8 @@ const SESSION_MS = 7 * 24 * 60 * 60 * 1000;
 const MAX_BODY = 4096;
 
 const CONTRACT_ADDRESS_RE = /^0x[0-9a-fA-F]{40}$/;
+const WALLET_KEY_PREFIX = "wallet:";
+const NONCE_MS = 5 * 60 * 1000;
 const NETWORK_NAMES = {
   1: "Ethereum",
   137: "Polygon",
@@ -138,12 +141,28 @@ function safeEqual(a, b) {
   return left.length === right.length && timingSafeEqual(left, right);
 }
 
-function roleFor(email, admin = ADMIN_EMAIL) {
-  return email === admin ? "admin" : "player";
+function walletKeyFor(address) {
+  return `${WALLET_KEY_PREFIX}${String(address).toLowerCase()}`;
+}
+
+function addressFromKey(key) {
+  return typeof key === "string" && key.startsWith(WALLET_KEY_PREFIX)
+    ? key.slice(WALLET_KEY_PREFIX.length)
+    : "";
+}
+
+function shortAddress(address) {
+  return `${address.slice(0, 6)}…${address.slice(-4)}`;
+}
+
+function roleFor(key, adminWallet = "") {
+  const address = addressFromKey(key);
+  return adminWallet && address && address === adminWallet ? "admin" : "player";
 }
 
 function publicUser(user) {
-  return { email: user.email, name: user.name, role: user.role, createdAt: user.createdAt };
+  const address = addressFromKey(user.email);
+  return { address: address || user.email, name: user.name, role: user.role, createdAt: user.createdAt };
 }
 
 function parseCookies(header = "") {
@@ -244,7 +263,8 @@ function postgresBackend(pool, schema) {
     async createUser(user) {
       await pool.query(
         `INSERT INTO ${S}.users (email, name, salt, hash, role, created_at)
-         VALUES ($1, $2, $3, $4, $5, $6)`,
+         VALUES ($1, $2, $3, $4, $5, $6)
+         ON CONFLICT (email) DO UPDATE SET name = EXCLUDED.name, role = EXCLUDED.role`,
         [user.email, user.name, user.salt, user.hash, user.role, user.createdAt]
       );
     },
@@ -422,6 +442,7 @@ export function createServer({
   schema = process.env.DATABASE_SCHEMA || "monopoly_taktak",
   store = null,
   adminEmail = process.env.ADMIN_EMAIL || ADMIN_EMAIL,
+  adminWallet = process.env.ADMIN_WALLET || "",
   adminToken = process.env.ADMIN_TOKEN || "",
   allowedOrigins = (process.env.ALLOWED_ORIGINS || "").split(",").map((s) => s.trim()).filter(Boolean),
   requireDatabase = process.env.REQUIRE_DATABASE === "true" || process.env.REQUIRE_MONGO === "true",
@@ -441,6 +462,8 @@ export function createServer({
   const schemaName = /^[a-zA-Z_][a-zA-Z0-9_]*$/.test(schema) ? schema : "monopoly_taktak";
   const S = quoteIdent(schemaName);
   const adminAccount = normalizeEmail(adminEmail) || ADMIN_EMAIL;
+  const adminAddress = String(adminWallet).trim().toLowerCase();
+  const hasAdminWallet = CONTRACT_ADDRESS_RE.test(adminAddress);
   const mail = mailer || createMailer();
   const miningService = mining || createMiningService();
 
@@ -475,7 +498,7 @@ export function createServer({
       explorer: explorerUrl || null,
       symbol: "MPOLY",
       decimals: 18,
-      adminEmail: adminAccount,
+      adminWallet: hasAdminWallet ? adminAddress : null,
     };
   }
 
@@ -555,6 +578,14 @@ export function createServer({
     return scores;
   }
 
+  const walletNonces = new Map();
+  function pruneNonces() {
+    const now = Date.now();
+    for (const [key, value] of walletNonces) {
+      if (value.exp < now) walletNonces.delete(key);
+    }
+  }
+
   async function accountStore() {
     if (accounts) return accounts;
     const p = await getPool();
@@ -583,7 +614,8 @@ export function createServer({
     const session = await db.getSession(token);
     if (!session) return null;
     const user = await db.getUser(session.email);
-    return user ? { user, token } : null;
+    if (!user) return null;
+    return { user: { ...user, address: addressFromKey(user.email) }, token };
   }
 
   function startSession(res, token, email) {
@@ -634,7 +666,7 @@ export function createServer({
       return send(res, 200, {
         ok: true,
         backend: db.kind,
-        admin: adminAccount,
+        admin: hasAdminWallet ? adminAddress : null,
         contract: contractInfo(),
         mail: mail.status(),
       });
@@ -664,72 +696,74 @@ export function createServer({
       }
     }
 
-    if (pathname === "/api/auth/register") {
+    if (pathname === "/api/auth/nonce") {
       if (req.method !== "POST") return send(res, 405, { error: "método no permitido" });
       const ip = req.socket.remoteAddress || "desconocida";
       if (rateLimited(ip)) return send(res, 429, { error: "demasiadas peticiones" });
       const parsed = await readJson(req);
       if (parsed.tooLarge) return send(res, 413, { error: "cuerpo demasiado grande" });
       if (parsed.invalid) return send(res, 400, { error: "JSON inválido" });
-      const check = validateAccount(parsed.body);
-      if (check.error) return send(res, 400, { error: check.error });
-      if (check.value.email === adminAccount) {
-        if (!adminToken) return send(res, 403, { error: "registro de administración deshabilitado" });
-        if (!safeEqual(parsed.body?.adminToken || "", adminToken)) {
-          return send(res, 403, { error: "token de administración inválido" });
-        }
-      }
-      try {
-        const db = await accountStore();
-        const existing = await db.getUser(check.value.email);
-        if (existing) return send(res, 409, { error: "ese correo ya está registrado" });
-        const salt = randomBytes(16).toString("hex");
-        const user = {
-          email: check.value.email,
-          name: check.value.name,
-          salt,
-          hash: hashPassword(check.value.password, salt),
-          role: roleFor(check.value.email, adminAccount),
-          createdAt: Date.now(),
-        };
-        await db.createUser(user);
-        const session = startSession(res, randomBytes(32).toString("hex"), user.email);
-        await db.createSession(session);
-        const [welcome] = await Promise.all([
-          notifySoon({
-            to: user.email,
-            subject: "Bienvenido a Monopolygon",
-            text: `Hola ${user.name}:\n\nTu cuenta de Monopolygon ya está activa. Entra en ${req.headers.host || "el juego"} para minar $MPOLY en los seis mundos.\n\nEl 80% de cada minado es para ti y el 20% va a la caja de administración.`,
-          }),
-          user.email !== adminAccount
-            ? notifySoon({
-                to: adminAccount,
-                subject: `Nueva cuenta en Monopolygon: ${user.name}`,
-                text: `Se registró ${user.name} con el correo ${user.email}.`,
-              })
-            : Promise.resolve(null),
-        ]);
-        return send(res, 201, { user: publicUser(user), mail: welcome });
-      } catch {
-        return send(res, 500, { error: "no se pudo crear la cuenta" });
-      }
+      const address = typeof parsed.body?.address === "string" ? parsed.body.address.trim() : "";
+      if (!CONTRACT_ADDRESS_RE.test(address)) return send(res, 400, { error: "wallet inválida" });
+      pruneNonces();
+      const nonce = randomBytes(16).toString("hex");
+      const message = [
+        "Monopolygon quiere que entres con tu wallet.",
+        "",
+        `Dirección: ${address}`,
+        "Red: Polygon (137)",
+        `Nonce: ${nonce}`,
+        `Emitido: ${new Date().toISOString()}`,
+        "",
+        "Firmar este mensaje no cuesta gas.",
+      ].join("\n");
+      walletNonces.set(address.toLowerCase(), { message, exp: Date.now() + NONCE_MS });
+      return send(res, 200, { ok: true, message, exp: Date.now() + NONCE_MS });
     }
 
-    if (pathname === "/api/auth/login") {
+    if (pathname === "/api/auth/wallet") {
       if (req.method !== "POST") return send(res, 405, { error: "método no permitido" });
       const ip = req.socket.remoteAddress || "desconocida";
       if (rateLimited(ip)) return send(res, 429, { error: "demasiadas peticiones" });
       const parsed = await readJson(req);
       if (parsed.tooLarge) return send(res, 413, { error: "cuerpo demasiado grande" });
       if (parsed.invalid) return send(res, 400, { error: "JSON inválido" });
-      const email = normalizeEmail(parsed.body?.email);
-      const password = typeof parsed.body?.password === "string" ? parsed.body.password : "";
-      if (!email || !password) return send(res, 400, { error: "correo y contraseña requeridos" });
+      const address = typeof parsed.body?.address === "string" ? parsed.body.address.trim() : "";
+      const signature = typeof parsed.body?.signature === "string" ? parsed.body.signature.trim() : "";
+      if (!CONTRACT_ADDRESS_RE.test(address)) return send(res, 400, { error: "wallet inválida" });
+      if (!/^0x[0-9a-fA-F]{130}$/.test(signature)) return send(res, 400, { error: "firma inválida" });
+      const entry = walletNonces.get(address.toLowerCase());
+      if (!entry || entry.exp < Date.now()) {
+        return send(res, 400, { error: "la firma caducó; pide un mensaje nuevo" });
+      }
+      let recovered = "";
+      try {
+        recovered = verifyMessage(entry.message, signature);
+      } catch {
+        recovered = "";
+      }
+      if (!recovered || recovered.toLowerCase() !== address.toLowerCase()) {
+        return send(res, 401, { error: "la firma no corresponde a esa wallet" });
+      }
+      walletNonces.delete(address.toLowerCase());
       try {
         const db = await accountStore();
-        const user = await db.getUser(email);
-        if (!user || !passwordMatches(password, user)) {
-          return send(res, 401, { error: "correo o contraseña incorrectos" });
+        const key = walletKeyFor(address);
+        const expectedRole = roleFor(key, hasAdminWallet ? adminAddress : "");
+        let user = await db.getUser(key);
+        if (!user) {
+          user = {
+            email: key,
+            name: shortAddress(address),
+            salt: "",
+            hash: "",
+            role: expectedRole,
+            createdAt: Date.now(),
+          };
+          await db.createUser(user);
+        } else if (user.role !== expectedRole) {
+          user = { ...user, role: expectedRole };
+          await db.createUser(user);
         }
         const session = startSession(res, randomBytes(32).toString("hex"), user.email);
         await db.createSession(session);
@@ -843,6 +877,9 @@ export function createServer({
         const db = await accountStore();
         const found = await currentUser(req, db);
         if (!found) return send(res, 401, { error: "sin sesión" });
+        if (!found.user.address || found.user.address.toLowerCase() !== user.toLowerCase()) {
+          return send(res, 403, { error: "la wallet no coincide con la sesión" });
+        }
         const wallet = (await db.getWallet(found.user.email)) || emptyWallet(found.user.email);
         const now = Date.now();
         if (wallet.pendingVoucher) {
@@ -861,7 +898,7 @@ export function createServer({
         const peerId =
           typeof parsed.body?.peerId === "string" && parsed.body.peerId.trim()
             ? parsed.body.peerId.trim().slice(0, 64)
-            : found.user.email;
+            : found.user.address || found.user.email;
         const nonce =
           typeof parsed.body?.nonce === "string" && parsed.body.nonce.trim()
             ? parsed.body.nonce.trim().slice(0, 64)
@@ -950,7 +987,7 @@ export function createServer({
         return send(res, 200, {
           users: rows,
           totals,
-          adminEmail: adminAccount,
+          adminWallet: hasAdminWallet ? adminAddress : null,
           contract: contractInfo(),
           mail: mail.status(),
         });

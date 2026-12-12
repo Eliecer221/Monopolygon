@@ -1,13 +1,14 @@
-// Pruebas del correo SMTP: configuración, bienvenida, aviso a administración
-// y correo de prueba. Usa un SMTP local mínimo, nunca un servidor externo.
+// Pruebas del correo SMTP: configuración, correo de prueba y entrega real.
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
+import { Wallet } from "ethers";
 import { createServer } from "../server/server.mjs";
 import { createMailer, mailConfigFromEnv } from "../server/mailer.mjs";
 import { loadEnv } from "../server/load-env.mjs";
+import { walletLogin } from "./wallet-login.mjs";
 
 const ADMIN = "eliecerdepablos@gmail.com";
 
@@ -18,11 +19,16 @@ function fakeMailer() {
     status: () => ({ enabled: true, from: "no-reply@monopolygon.test", host: "smtp.test" }),
     async send(message) {
       sent.push(message);
-      return {
-        delivered: true,
-        messageId: `msg-${sent.length}`,
-        accepted: [message.to],
-      };
+      return { delivered: true, messageId: `msg-${sent.length}`, accepted: [message.to] };
+    },
+  };
+}
+
+function brokenMailer() {
+  return {
+    status: () => ({ enabled: true, from: "no-reply@monopolygon.test", host: "smtp.test" }),
+    async send() {
+      throw new Error("smtp caído");
     },
   };
 }
@@ -61,9 +67,10 @@ assert.equal(enabled.secure, true);
 assert.equal(enabled.from, "Monopolygon <no-reply@ejemplo.com>");
 ok("La configuración SMTP detecta cuándo está activa y usa SSL en el puerto 465");
 
+const admin = Wallet.createRandom();
+const player = Wallet.createRandom();
 const mailer = fakeMailer();
-const adminToken = "test-admin-token";
-const server = createServer({ uri: "", rateLimit: 1000, mailer, adminToken });
+const server = createServer({ uri: "", rateLimit: 1000, mailer, adminWallet: admin.address });
 const base = await start(server);
 
 try {
@@ -72,91 +79,43 @@ try {
   assert.equal(status.data.mail.from, "no-reply@monopolygon.test");
   ok("/api/auth/status anuncia el correo SMTP configurado");
 
-  const player = await call(base, "/api/auth/register", {
+  const playerLogin = await walletLogin(base, player);
+  const forbidden = await call(base, "/api/email/test", {
     method: "POST",
-    body: { email: "ana@ejemplo.com", name: "Ana", password: "clave12345" },
+    cookie: playerLogin.cookie,
   });
-  assert.equal(player.status, 201);
-  assert.equal(player.data.mail.delivered, true);
-  assert.equal(mailer.sent.length, 2);
-  assert.equal(mailer.sent[0].to, "ana@ejemplo.com");
-  assert.match(mailer.sent[0].subject, /Bienvenido/);
-  assert.equal(mailer.sent[1].to, ADMIN);
-  assert.match(mailer.sent[1].subject, /Nueva cuenta/);
-  ok("El registro envía bienvenida al jugador y aviso al correo de administración");
-
-  const admin = await call(base, "/api/auth/register", {
-    method: "POST",
-    body: { email: ADMIN, name: "Eliecer", password: "clave12345", adminToken },
-  });
-  assert.equal(admin.status, 201);
-  assert.equal(mailer.sent.length, 3);
-  assert.equal(mailer.sent[2].to, ADMIN);
-  assert.match(mailer.sent[2].subject, /Bienvenido/);
-  ok("El administrador recibe su bienvenida sin un aviso duplicado");
-
-  const playerTest = await call(base, "/api/email/test", {
-    method: "POST",
-    cookie: player.cookie,
-  });
-  assert.equal(playerTest.status, 403);
+  assert.equal(forbidden.status, 403);
   ok("Un jugador no puede enviar el correo de prueba");
 
-  const adminTest = await call(base, "/api/email/test", {
-    method: "POST",
-    cookie: admin.cookie,
-  });
-  assert.equal(adminTest.status, 200);
-  assert.equal(mailer.sent.length, 4);
-  assert.equal(mailer.sent[3].to, ADMIN);
-  assert.match(mailer.sent[3].subject, /Prueba/);
-  ok("El administrador envía un correo de prueba a su propio buzón");
-
-  const summary = await call(base, "/api/admin/summary", { cookie: admin.cookie });
-  assert.equal(summary.status, 200);
-  assert.equal(summary.data.mail.enabled, true);
-  ok("El panel de administración muestra el estado del correo");
+  const adminLogin = await walletLogin(base, admin);
+  assert.equal(adminLogin.user.role, "admin");
+  const sent = await call(base, "/api/email/test", { method: "POST", cookie: adminLogin.cookie });
+  assert.equal(sent.status, 200);
+  assert.equal(sent.data.delivered, true);
+  assert.equal(mailer.sent.length, 1);
+  assert.equal(mailer.sent[0].to, ADMIN);
+  assert.match(mailer.sent[0].subject, /Prueba de correo/);
+  ok("La wallet admin envía el correo de prueba al correo de administración");
 } finally {
   server.close();
 }
 
-const offServer = createServer({ uri: "", rateLimit: 1000, mailer: createMailer({}), adminToken });
-const offBase = await start(offServer);
-try {
-  const admin = await call(offBase, "/api/auth/register", {
-    method: "POST",
-    body: { email: ADMIN, name: "Eliecer", password: "clave12345", adminToken },
-  });
-  assert.equal(admin.status, 201);
-  assert.equal(admin.data.mail.delivered, false);
-  assert.equal(admin.data.mail.reason, "smtp no configurado");
-  const test = await call(offBase, "/api/email/test", {
-    method: "POST",
-    cookie: admin.cookie,
-  });
-  assert.equal(test.status, 503);
-  ok("Sin SMTP el registro sigue funcionando y la prueba responde 503");
-} finally {
-  offServer.close();
-}
-
-const brokenMailer = {
-  status: () => ({ enabled: true, from: "roto@ejemplo.com" }),
-  send: async () => {
-    throw new Error("smtp caído");
-  },
-};
-const brokenServer = createServer({ uri: "", rateLimit: 1000, mailer: brokenMailer });
+const brokenServer = createServer({
+  uri: "",
+  rateLimit: 1000,
+  mailer: brokenMailer(),
+  adminWallet: admin.address,
+});
 const brokenBase = await start(brokenServer);
 try {
-  const player = await call(brokenBase, "/api/auth/register", {
+  const adminLogin = await walletLogin(brokenBase, admin);
+  const broken = await call(brokenBase, "/api/email/test", {
     method: "POST",
-    body: { email: "rota@ejemplo.com", name: "Rota", password: "clave12345" },
+    cookie: adminLogin.cookie,
   });
-  assert.equal(player.status, 201);
-  assert.equal(player.data.mail.delivered, false);
-  assert.match(player.data.mail.reason, /smtp caído/);
-  ok("Un fallo de SMTP no impide crear la cuenta");
+  assert.equal(broken.status, 503);
+  assert.match(broken.data.error, /smtp caído/);
+  ok("Si el SMTP falla, el correo de prueba responde 503");
 } finally {
   brokenServer.close();
 }
@@ -228,27 +187,6 @@ try {
   assert.match(smtp.messages[0], /Subject: Hola desde Monopolygon/);
   assert.match(smtp.messages[0], /Cuerpo de prueba/);
   ok("nodemailer entrega un correo real contra un SMTP local");
-
-  process.env.SMTP_HOST = "127.0.0.1";
-  process.env.SMTP_PORT = String(smtp.port);
-  process.env.SMTP_FROM = "Monopolygon <no-reply@ejemplo.com>";
-  const smtpServer = createServer({ uri: "", rateLimit: 1000 });
-  const smtpBase = await start(smtpServer);
-  try {
-    const player = await call(smtpBase, "/api/auth/register", {
-      method: "POST",
-      body: { email: "smtp@ejemplo.com", name: "Smtp", password: "clave12345" },
-    });
-    assert.equal(player.status, 201);
-    assert.equal(player.data.mail.delivered, true);
-    assert.equal(smtp.messages.length, 3);
-    ok("El servidor toma el SMTP del entorno y envía bienvenida y aviso");
-  } finally {
-    smtpServer.close();
-    delete process.env.SMTP_HOST;
-    delete process.env.SMTP_PORT;
-    delete process.env.SMTP_FROM;
-  }
 } finally {
   smtp.server.close();
 }

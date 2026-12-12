@@ -1,17 +1,16 @@
 // Cuentas y minado de Monopolygon.
 //
-// Con el servidor Node (npm start) las cuentas viven en la API y en MongoDB.
-// En GitHub Pages no hay servidor, así que el mismo módulo guarda las cuentas
-// en este navegador: sirve para probar el flujo, no como registro real.
+// La identidad es la wallet: el jugador firma un mensaje y el servidor abre la
+// sesión. No hay correo ni contraseña. Sin servidor, el minado se guarda en
+// este navegador asociado a la dirección de la wallet.
 
-import { ADMIN_EMAIL, COOLDOWN_MS, WORLDS, rewardFor } from "./mundos.js";
+import { COOLDOWN_MS, WORLDS, rewardFor } from "./mundos.js";
 
-const LOCAL_KEY = "monopolygon.cuenta.v1";
-const ITERATIONS = 120_000;
+const LOCAL_KEY = "monopolygon.cuenta.v2";
 
 let backendKind = null;
 
-export { ADMIN_EMAIL, COOLDOWN_MS, WORLDS, rewardFor };
+export { COOLDOWN_MS, WORLDS, rewardFor };
 
 export async function mode() {
   if (backendKind) return backendKind;
@@ -25,8 +24,6 @@ export async function mode() {
   return backendKind;
 }
 
-// Estado del contrato $MPOLY. Sin servidor devuelve el modo local para que la
-// interfaz siga funcionando con las cuentas guardadas en el navegador.
 export async function contractInfo() {
   try {
     const res = await fetch("/api/contract", { headers: { Accept: "application/json" } });
@@ -46,83 +43,40 @@ export async function contractInfo() {
     explorer: null,
     symbol: "MPOLY",
     decimals: 18,
-    adminEmail: ADMIN_EMAIL,
+    adminWallet: null,
   };
 }
 
-function localMode() {
-  return backendKind === "local";
-}
-
-// ---------- utilidades locales ----------
+// ---------- estado local ----------
 
 function loadStore() {
   try {
     const parsed = JSON.parse(localStorage.getItem(LOCAL_KEY) || "null");
-    if (parsed && Array.isArray(parsed.users)) {
+    if (parsed && parsed.users && typeof parsed.users === "object") {
       parsed.wallets = parsed.wallets || {};
       return parsed;
     }
   } catch {
     /* almacenamiento corrupto: se empieza de cero */
   }
-  return { users: [], wallets: {}, session: null };
+  return { users: {}, wallets: {}, session: null };
 }
 
 function saveStore(store) {
   localStorage.setItem(LOCAL_KEY, JSON.stringify(store));
 }
 
-function bytesToHex(bytes) {
-  return [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
+function shortAddress(address) {
+  return `${address.slice(0, 6)}…${address.slice(-4)}`;
 }
 
-function hexToBytes(hex) {
-  const out = new Uint8Array(hex.length / 2);
-  for (let i = 0; i < out.length; i++) out[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
-  return out;
+function emptyWallet(address) {
+  return { address, balance: 0, mined: 0, feePaid: 0, lastMine: 0, ledger: [] };
 }
 
-async function hashLocal(password, saltHex) {
-  if (!globalThis.crypto?.subtle) {
-    throw new Error("este navegador no puede guardar cuentas locales; ábrelo con https");
-  }
-  const key = await crypto.subtle.importKey(
-    "raw",
-    new TextEncoder().encode(password),
-    "PBKDF2",
-    false,
-    ["deriveBits"]
-  );
-  const bits = await crypto.subtle.deriveBits(
-    { name: "PBKDF2", salt: hexToBytes(saltHex), iterations: ITERATIONS, hash: "SHA-256" },
-    key,
-    256
-  );
-  return bytesToHex(new Uint8Array(bits));
-}
-
-function randomHex(size) {
-  const bytes = new Uint8Array(size);
-  crypto.getRandomValues(bytes);
-  return bytesToHex(bytes);
-}
-
-function roleFor(email) {
-  return email === ADMIN_EMAIL ? "admin" : "player";
-}
-
-function publicUser(user) {
-  return { email: user.email, name: user.name, role: user.role, createdAt: user.createdAt };
-}
-
-function emptyWallet(email) {
-  return { email, balance: 0, mined: 0, feePaid: 0, lastMine: 0, ledger: [] };
-}
-
-function normalizeEmail(value) {
-  const email = String(value || "").trim().toLowerCase();
-  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) ? email : "";
+function hexMessage(message) {
+  const bytes = new TextEncoder().encode(message);
+  return `0x${[...bytes].map((b) => b.toString(16).padStart(2, "0")).join("")}`;
 }
 
 // ---------- API del servidor ----------
@@ -143,78 +97,54 @@ async function api(path, options = {}) {
   return data;
 }
 
-// ---------- cuentas ----------
+// ---------- sesión ----------
 
 export async function currentUser() {
   if ((await mode()) === "server") {
     try {
-      const data = await api("/api/auth/me");
-      return data.user;
+      return (await api("/api/auth/me")).user;
     } catch {
       return null;
     }
   }
   const store = loadStore();
-  if (!store.session) return null;
-  const user = store.users.find((u) => u.email === store.session.email);
-  return user ? publicUser(user) : null;
+  const address = store.session?.address;
+  return address ? store.users[address] || null : null;
 }
 
-export async function register({ email, name, password, adminToken }) {
+// Firma un mensaje con la wallet y abre la sesión. En modo local solo guarda
+// la dirección; no se pide ninguna contraseña.
+export async function loginWithWallet(provider) {
+  if (!provider?.request) throw new Error("no hay wallet conectada");
+  const accounts = await provider.request({ method: "eth_requestAccounts" });
+  const address = accounts?.[0];
+  if (!address) throw new Error("la wallet no devolvió ninguna cuenta");
+
   if ((await mode()) === "server") {
-    const body = { email, name, password };
-    if (adminToken) body.adminToken = adminToken;
-    const data = await api("/api/auth/register", {
+    const { message } = await api("/api/auth/nonce", {
       method: "POST",
-      body: JSON.stringify(body),
+      body: JSON.stringify({ address }),
+    });
+    const signature = await provider.request({
+      method: "personal_sign",
+      params: [hexMessage(message), address],
+    });
+    const data = await api("/api/auth/wallet", {
+      method: "POST",
+      body: JSON.stringify({ address, signature }),
     });
     return data.user;
   }
 
-  const cleanEmail = normalizeEmail(email);
-  if (!cleanEmail) throw new Error("correo inválido");
-  const cleanName = String(name || "").trim().slice(0, 24);
-  if (cleanName.length < 2) throw new Error("nombre inválido");
-  if (String(password || "").length < 8) throw new Error("la contraseña necesita 8 caracteres");
-  if (String(password).length > 72) throw new Error("la contraseña es demasiado larga");
-
   const store = loadStore();
-  if (store.users.some((u) => u.email === cleanEmail)) {
-    throw new Error("ese correo ya está registrado");
-  }
-  const salt = randomHex(16);
-  const user = {
-    email: cleanEmail,
-    name: cleanName,
-    salt,
-    hash: await hashLocal(password, salt),
-    role: roleFor(cleanEmail),
-    createdAt: Date.now(),
-  };
-  store.users.push(user);
-  store.session = { email: cleanEmail };
+  const key = address.toLowerCase();
+  const user =
+    store.users[key] ||
+    { address: key, name: shortAddress(key), role: "player", createdAt: Date.now() };
+  store.users[key] = user;
+  store.session = { address: key };
   saveStore(store);
-  return publicUser(user);
-}
-
-export async function login({ email, password }) {
-  if ((await mode()) === "server") {
-    const data = await api("/api/auth/login", {
-      method: "POST",
-      body: JSON.stringify({ email, password }),
-    });
-    return data.user;
-  }
-
-  const cleanEmail = normalizeEmail(email);
-  const store = loadStore();
-  const user = store.users.find((u) => u.email === cleanEmail);
-  if (!user || (await hashLocal(password, user.salt)) !== user.hash) {
-    throw new Error("correo o contraseña incorrectos");
-  }
-  store.session = { email: user.email };
-  saveStore(store);
-  return publicUser(user);
+  return user;
 }
 
 export async function logout() {
@@ -240,7 +170,7 @@ export async function wallet() {
   const user = await currentUser();
   if (!user) return null;
   const store = loadStore();
-  const saved = store.wallets[user.email] || emptyWallet(user.email);
+  const saved = store.wallets[user.address] || emptyWallet(user.address);
   return { ...saved, nextMineAt: (saved.lastMine || 0) + COOLDOWN_MS };
 }
 
@@ -253,12 +183,12 @@ export async function mine(worldId) {
   }
 
   const user = await currentUser();
-  if (!user) throw new Error("entra con tu correo para minar");
+  if (!user) throw new Error("conecta tu wallet para minar");
   const reward = rewardFor(worldId);
   if (!reward) throw new Error("mundo desconocido");
 
   const store = loadStore();
-  const saved = store.wallets[user.email] || emptyWallet(user.email);
+  const saved = store.wallets[user.address] || emptyWallet(user.address);
   const now = Date.now();
   if (saved.lastMine && now - saved.lastMine < COOLDOWN_MS) {
     const error = new Error("el taladro se está enfriando");
@@ -276,7 +206,7 @@ export async function mine(worldId) {
       ...saved.ledger,
     ].slice(0, 50),
   };
-  store.wallets[user.email] = updated;
+  store.wallets[user.address] = updated;
   saveStore(store);
   return {
     world: reward.world.id,
@@ -288,7 +218,7 @@ export async function mine(worldId) {
   };
 }
 
-// ---------- administración ----------
+// ---------- cobro on-chain ----------
 
 export async function miningConfig() {
   try {
@@ -320,20 +250,22 @@ export async function sendTestEmail() {
   return api("/api/email/test", { method: "POST" });
 }
 
+// ---------- administración ----------
+
 export async function adminSummary() {
   if ((await mode()) === "server") {
     return api("/api/admin/summary");
   }
 
   const user = await currentUser();
-  if (!user) throw new Error("entra con tu correo");
+  if (!user) throw new Error("conecta tu wallet");
   if (user.role !== "admin") throw new Error("solo administración");
 
   const store = loadStore();
-  const rows = store.users.map((u) => {
-    const w = store.wallets[u.email] || emptyWallet(u.email);
+  const rows = Object.values(store.users).map((u) => {
+    const w = store.wallets[u.address] || emptyWallet(u.address);
     return {
-      ...publicUser(u),
+      ...u,
       balance: w.balance,
       mined: w.mined,
       feePaid: w.feePaid,
@@ -351,7 +283,7 @@ export async function adminSummary() {
   return {
     users: rows,
     totals,
-    adminEmail: ADMIN_EMAIL,
+    adminWallet: null,
     contract: await contractInfo(),
     mail: { enabled: false, from: null, host: null },
   };

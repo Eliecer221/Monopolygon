@@ -11,7 +11,7 @@
     <a class="back" href="hub.html" aria-label="Volver al hub">←</a>
     <div>
       <h1>Mi cuenta</h1>
-      <p id="modo">Comprobando el registro…</p>
+      <p id="modo">Comprobando la sesión…</p>
     </div>
   </header>
 
@@ -20,7 +20,7 @@
       <h2>Tus datos</h2>
       <div class="rows">
         <div class="row"><span>Nombre</span><strong id="session-name">—</strong></div>
-        <div class="row"><span>Correo</span><strong id="session-email">—</strong></div>
+        <div class="row"><span>Wallet</span><strong id="session-wallet" class="mono">—</strong></div>
         <div class="row"><span>Rol</span><span id="session-role" class="badge player">jugador</span></div>
         <div class="row"><span>Saldo $MPOLY</span><strong id="session-balance">0</strong></div>
       </div>
@@ -32,27 +32,12 @@
     </section>
 
     <section id="auth" class="card" hidden>
-      <div class="tabs" role="tablist" aria-label="Acceso">
-        <button type="button" role="tab" id="tab-login" aria-selected="true" aria-controls="form">Entrar</button>
-        <button type="button" role="tab" id="tab-register" aria-selected="false" aria-controls="form">Crear cuenta</button>
+      <h2>Entrar con tu wallet</h2>
+      <p>No hay registro ni contraseña. Conectas la wallet y firmas un mensaje (no cuesta gas).</p>
+      <div class="actions">
+        <button class="primary" id="wallet-login" type="button">Conectar wallet</button>
       </div>
-
-      <form id="form" novalidate>
-        <label id="name-field" hidden>Nombre
-          <input id="name" name="name" type="text" autocomplete="nickname" placeholder="Cómo quieres aparecer">
-        </label>
-        <label>Correo electrónico
-          <input id="email" name="email" type="email" autocomplete="email" required placeholder="tucorreo@ejemplo.com">
-        </label>
-        <label>Contraseña
-          <input id="password" name="password" type="password" autocomplete="current-password" required minlength="8" placeholder="Mínimo 8 caracteres">
-        </label>
-        <label id="admin-token-field" hidden>Token de administración
-          <input id="admin-token" name="adminToken" type="password" autocomplete="off" placeholder="Solo para la cuenta admin">
-        </label>
-        <button class="primary" id="submit" type="submit">Entrar</button>
-        <p id="msg" class="msg" role="status" aria-live="polite"></p>
-      </form>
+      <p id="msg" class="msg" role="status" aria-live="polite"></p>
     </section>
 
     <section class="card" id="contract-card">
@@ -61,13 +46,12 @@
         <div class="row"><span>Estado</span><strong id="contract-status">—</strong></div>
         <div class="row"><span>Red</span><strong id="contract-network">—</strong></div>
         <div class="row"><span>Dirección</span><strong id="contract-address">—</strong></div>
-        <div class="row"><span>Correo admin</span><strong id="contract-email">—</strong></div>
+        <div class="row"><span>Wallet admin</span><strong id="contract-admin" class="mono">—</strong></div>
       </div>
       <p class="hint" id="contract-hint"></p>
     </section>
 
-    <p class="hint">Registro con correo electrónico. La cuenta de administración es
-      <strong id="admin-email">eliecerdepablos@gmail.com</strong>.</p>
+    <p class="hint">Entras con tu wallet. No se guarda ninguna contraseña.</p>
     <p class="hint">¿Primera vez? Lee la <a href="guia.html">guía del jugador 📖</a>.</p>
   </main>
 

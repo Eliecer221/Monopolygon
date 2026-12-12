@@ -4,10 +4,12 @@ import assert from "node:assert/strict";
 import { Wallet, getBytes, verifyMessage } from "ethers";
 import { createServer } from "../server/server.mjs";
 import { createMiningService, voucherDigest } from "../server/voucher.mjs";
+import { walletLogin } from "./wallet-login.mjs";
 
 const ADMIN = "eliecerdepablos@gmail.com";
 const CONTRACT = `0x${"ab".repeat(20)}`;
-const USER_WALLET = `0x${"cd".repeat(20)}`;
+const PLAYER = new Wallet(`0x${"44".repeat(32)}`);
+const USER_WALLET = PLAYER.address;
 const SIGNER_KEY = `0x${"33".repeat(32)}`;
 const SIGNER = new Wallet(SIGNER_KEY);
 
@@ -50,11 +52,8 @@ try {
   assert.equal(config.data.weights.relay, 5);
   ok("GET /api/mining/config anuncia contrato, firmante y pesos");
 
-  const player = await call(base, "/api/auth/register", {
-    method: "POST",
-    body: { email: "onchain@ejemplo.com", name: "Onchain", password: "clave12345" },
-  });
-  assert.equal(player.status, 201);
+  const player = await walletLogin(base, PLAYER);
+  assert.equal(player.status, 200);
   const cookie = player.cookie;
 
   const anonymous = await call(base, "/api/mining/voucher", {
@@ -63,6 +62,15 @@ try {
   });
   assert.equal(anonymous.status, 401);
   ok("Sin sesión no se puede pedir un vale");
+
+  const other = await walletLogin(base, Wallet.createRandom());
+  const mismatched = await call(base, "/api/mining/voucher", {
+    method: "POST",
+    cookie: other.cookie,
+    body: { user: USER_WALLET },
+  });
+  assert.equal(mismatched.status, 403);
+  ok("No se puede pedir un vale para otra wallet");
 
   const noMining = await call(base, "/api/mining/voucher", {
     method: "POST",
@@ -170,10 +178,7 @@ try {
   const config = await call(offBase, "/api/mining/config");
   assert.equal(config.status, 200);
   assert.equal(config.data.configured, false);
-  const admin = await call(offBase, "/api/auth/register", {
-    method: "POST",
-    body: { email: ADMIN, name: "Eliecer", password: "clave12345" },
-  });
+  const admin = await walletLogin(offBase, Wallet.createRandom());
   const voucher = await call(offBase, "/api/mining/voucher", {
     method: "POST",
     cookie: admin.cookie,

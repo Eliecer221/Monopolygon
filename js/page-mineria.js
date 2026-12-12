@@ -6,6 +6,7 @@ import {
   mine,
   miningConfig,
   mode,
+  loginWithWallet,
   requestVoucher,
   rewardFor,
   wallet,
@@ -26,6 +27,7 @@ const msg = el("msg");
 const worldsBox = el("worlds");
 const ledgerBox = el("ledger");
 const autoMine = el("auto-mine");
+const guestMsg = el("guest-msg");
 
 const MINING_ABI = [
   "function claimMiningReward(bytes32 reportHash,uint256 relayUnits,uint256 storeUnits,uint256 uptimeUnits,uint256 callUnits,uint256 reputationUnits,uint256 deadline,bytes signature)",
@@ -332,7 +334,7 @@ async function claimOnchain() {
   try {
     const voucher = await requestVoucher({
       user: walletAccount,
-      peerId: currentUserData?.email || "monopolygon",
+      peerId: currentUserData?.address || "monopolygon",
       nonce: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
     });
     onchainSay("Confirma el cobro en MetaMask…");
@@ -397,6 +399,24 @@ autoMine.addEventListener("change", () => {
   localStorage.setItem("monopolygon.autoMine", autoMine.checked ? "1" : "0");
   if (autoMine.checked) startAutoMine();
   else stopAutoMine();
+});
+
+el("wallet-login").addEventListener("click", () => {
+  (async () => {
+    const injected = await getInjectedProvider();
+    if (!injected) {
+      if (isMobile()) {
+        window.location.href = metaMaskDeepLink();
+        return;
+      }
+      throw new Error("MetaMask no está instalado. Instálalo para entrar con tu wallet.");
+    }
+    guestMsg.textContent = "Firma el mensaje en tu wallet…";
+    await loginWithWallet(injected.provider);
+    location.reload();
+  })().catch((error) => {
+    guestMsg.textContent = error.message;
+  });
 });
 
 el("connect-wallet").addEventListener("click", () => {
