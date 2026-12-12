@@ -17,13 +17,14 @@
 
   <main>
     <section id="guest" class="card" hidden>
-      <h2>Necesitas una cuenta</h2>
-      <p>Regístrate con tu correo electrónico para minar $MPOLY en los seis mundos.</p>
+      <h2>Conecta tu wallet</h2>
+      <p>Entra con MetaMask para minar $MPOLY. No hay registro ni contraseña: firmas un mensaje y ya está.</p>
       <div class="actions">
-        <a class="solid" href="cuenta.html">Registrarme con correo</a>
+        <button class="primary" id="wallet-login" type="button">Conectar wallet y entrar</button>
         <a href="guia.html">Guía del jugador 📖</a>
         <a href="hub.html">Volver al hub</a>
       </div>
+      <p id="guest-msg" class="msg" role="status" aria-live="polite"></p>
     </section>
 
     <section id="board" hidden>

@@ -1,4 +1,4 @@
-import { ADMIN_EMAIL, adminSummary, currentUser, mode, sendTestEmail } from "./cuenta.js";
+import { adminSummary, currentUser, mode, sendTestEmail } from "./cuenta.js";
 
 const el = (id) => document.getElementById(id);
 const gate = el("gate");
@@ -18,7 +18,7 @@ function renderRows(rows) {
     const role = row.role === "admin" ? "admin" : "player";
     tr.innerHTML = `
       <td>${row.name}</td>
-      <td>${row.email}</td>
+      <td class="mono">${row.address || row.email}</td>
       <td><span class="badge ${role}">${role === "admin" ? "admin" : "jugador"}</span></td>
       <td>${row.balance} mpg</td>
       <td>${row.mined} mpg</td>
@@ -32,7 +32,7 @@ function renderContract(info = {}) {
   el("contract-network").textContent =
     info.configured && (info.network || info.chainId) ? info.network || `red ${info.chainId}` : "—";
   el("contract-address").textContent = info.address || "—";
-  el("contract-email").textContent = info.adminEmail || ADMIN_EMAIL;
+  el("contract-admin").textContent = info.adminWallet || "—";
 }
 
 function renderMail(mail = {}) {
@@ -45,7 +45,6 @@ async function load() {
   const kind = await mode();
   el("modo").textContent =
     kind === "server" ? "Panel conectado al servidor" : "Panel sobre las cuentas de este navegador";
-  el("gate-email").textContent = ADMIN_EMAIL;
 
   const user = await currentUser();
   if (!user || user.role !== "admin") {
