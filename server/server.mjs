@@ -39,6 +39,12 @@ const NETWORK_NAMES = {
 
 const CLEAN_ROUTES = new Map([
   ["/mineria", "mineria.html"],
+  ["/mining", "mineria.html"],
+  ["/mining.html", "mineria.html"],
+  ["/liquidity", "liquidez.html"],
+  ["/liquidity.html", "liquidez.html"],
+  ["/verify", "seguridad-contrato.html"],
+  ["/verify.html", "seguridad-contrato.html"],
   ["/liquidez", "liquidez.html"],
   ["/lock", "lock.html"],
   ["/cuenta", "cuenta.html"],
