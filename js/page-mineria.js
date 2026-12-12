@@ -415,6 +415,7 @@ el("add-token").addEventListener("click", () => {
       address: chainConfig.contract,
       symbol: "mpoly",
       decimals: 18,
+      image: `${location.origin}/images/mpoly-logo-256.png`,
     });
     onchainSay("Token $MPOLY añadido a MetaMask.", "ok");
   })().catch((error) => onchainSay(error.message, "error"));

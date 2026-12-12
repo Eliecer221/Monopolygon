@@ -82,12 +82,12 @@ export async function connectWalletConnect(projectId) {
   return { provider, account: accounts[0] };
 }
 
-export async function watchAsset(provider, { address, symbol, decimals }) {
+export async function watchAsset(provider, { address, symbol, decimals, image }) {
   return provider.request({
     method: "wallet_watchAsset",
     params: {
       type: "ERC20",
-      options: { address, symbol, decimals },
+      options: { address, symbol, decimals, ...(image ? { image } : {}) },
     },
   });
 }
