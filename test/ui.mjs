@@ -132,7 +132,7 @@ assert(/\.modal\s*\{[^}]*max-width:\s*100%/.test(mobile), "el modal no debe desb
 assert(/\.actions\s*\{[^}]*position:\s*fixed/.test(mobile), "los botones de juego deben quedar fijos abajo");
 assert(/\.actions:empty\s*\{\s*display:\s*none/.test(mobile), "la barra no debe mostrarse vacía");
 assert(/min-height:\s*44px/.test(mobile), "los controles deben tener tamaño táctil suficiente");
-assert(/\.toast\s*\{\s*bottom:\s*88px/.test(mobile), "el aviso no debe quedar tapado por la barra");
+assert(/\.toast\s*\{\s*bottom:\s*(?:88px|calc\(132px \+ env\(safe-area-inset-bottom\)\))/.test(mobile), "el aviso no debe quedar tapado por la barra");
 console.log("✓ Interfaz: reglas de móvil presentes (modal, botones fijos, tamaño táctil)");
 
 console.log("\n✅ Pruebas de interfaz superadas");

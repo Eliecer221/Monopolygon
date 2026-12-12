@@ -459,6 +459,7 @@ button { font-family: inherit; cursor: pointer; }
   left: 50%;
   bottom: 26px;
   transform: translate(-50%, 24px);
+  pointer-events: none;
   background: rgba(16, 22, 42, 0.96);
   border: 1px solid var(--line);
   border-left: 4px solid var(--accent);
@@ -527,7 +528,7 @@ button { font-family: inherit; cursor: pointer; }
   .actions button { min-height: 48px; font-size: 15px; }
 
   /* El aviso flotante debe quedar por encima de la barra de botones. */
-  .toast { bottom: 88px; }
+  .toast { bottom: calc(132px + env(safe-area-inset-bottom)); }
 
   .log-panel { margin-bottom: 8px; }
 }
